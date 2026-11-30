@@ -1,0 +1,90 @@
+.race-card { border-color: rgba(115,217,208,.24); background: radial-gradient(circle at 50% 45%, rgba(115,217,208,.1), transparent 53%), #10191e; }
+.race-card-heading { display: flex; align-items: center; justify-content: space-between; color: #d9e8dc; font-size: 28rpx; }
+.race-live { display: flex; align-items: center; color: #99aaa9; font-size: 22rpx; }
+.live-dot { width: 10rpx; height: 10rpx; margin-right: 9rpx; border-radius: 50%; background: #718b8d; }
+.is-running { color: #c9e69e; }
+.is-running .live-dot { background: #c2f279; box-shadow: 0 0 16rpx rgba(194,242,121,.65); }
+.stopwatch-face { position: relative; display: flex; width: 100%; min-height: 370rpx; padding: 0; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: inherit; }
+.stopwatch-face::after { border: 0; }
+.stopwatch-face.is-active { background: rgba(115,217,208,.035); }
+.stopwatch-face:active, .stopwatch-face.stopwatch-hover { transform: scale(.965); }
+.stopwatch-face.is-pulsing { animation: stopwatch-tap .32s cubic-bezier(.2,.8,.2,1); }
+.stopwatch-orbit { position: absolute; width: 345rpx; height: 345rpx; border: 3rpx solid rgba(115,217,208,.28); border-radius: 50%; box-shadow: inset 0 0 0 10rpx rgba(115,217,208,.035), 0 0 60rpx rgba(115,217,208,.08); }
+.stopwatch-face.is-pulsing .stopwatch-orbit { animation: stopwatch-orbit-pulse .32s ease-out; }
+.stopwatch-face.is-finishing { animation: stopwatch-finish .98s cubic-bezier(.16,.8,.24,1); }
+.stopwatch-face.is-finishing .stopwatch-orbit { animation: stopwatch-finish-orbit .98s ease-out; }
+.stopwatch-face.is-finishing .stopwatch-core { border-color: rgba(194,242,121,.82); box-shadow: 0 0 45rpx rgba(194,242,121,.3), inset 0 0 20rpx rgba(194,242,121,.08); }
+.stopwatch-core { position: relative; display: flex; min-width: 270rpx; min-height: 160rpx; padding: 26rpx 32rpx; flex-direction: column; align-items: center; justify-content: center; border: 1rpx solid rgba(194,242,121,.2); border-radius: 999rpx; background: rgba(5,13,16,.28); box-shadow: 0 0 24rpx rgba(194,242,121,.08); }
+.stopwatch-readout { position: relative; color: #dcf3b1; font-family: monospace; font-size: 82rpx; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stopwatch-unit { position: relative; margin-top: 17rpx; color: #8ead9e; font-size: 21rpx; letter-spacing: 1rpx; }
+@keyframes stopwatch-tap { 0% { transform: scale(1); } 32% { transform: scale(.95); } 72% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes stopwatch-orbit-pulse { 0% { border-color: rgba(115,217,208,.28); box-shadow: inset 0 0 0 10rpx rgba(115,217,208,.035), 0 0 60rpx rgba(115,217,208,.08); } 45% { border-color: rgba(194,242,121,.82); box-shadow: inset 0 0 0 16rpx rgba(194,242,121,.12), 0 0 90rpx rgba(194,242,121,.34); } 100% { border-color: rgba(115,217,208,.28); box-shadow: inset 0 0 0 10rpx rgba(115,217,208,.035), 0 0 60rpx rgba(115,217,208,.08); } }
+@keyframes stopwatch-finish { 0% { transform: scale(1); } 20% { transform: scale(.92); } 52% { transform: scale(1.06); } 78% { transform: scale(.99); } 100% { transform: scale(1); } }
+@keyframes stopwatch-finish-orbit { 0% { border-color: rgba(115,217,208,.28); box-shadow: inset 0 0 0 10rpx rgba(115,217,208,.035), 0 0 60rpx rgba(115,217,208,.08); } 35% { border-color: rgba(194,242,121,1); box-shadow: inset 0 0 0 20rpx rgba(194,242,121,.16), 0 0 110rpx rgba(194,242,121,.55); } 100% { border-color: rgba(115,217,208,.28); box-shadow: inset 0 0 0 10rpx rgba(115,217,208,.035), 0 0 60rpx rgba(115,217,208,.08); } }
+.lap-strip { display: flex; flex-wrap: wrap; margin: 22rpx -4rpx 20rpx; }
+.lap-chip { display: flex; width: calc(20% - 8rpx); min-width: 0; min-height: 76rpx; margin: 0 4rpx; padding: 8rpx 2rpx; flex-direction: column; align-items: center; justify-content: center; border: 1rpx solid rgba(115,217,208,.25); border-radius: 9rpx; color: #bfe4d5; font-family: monospace; font-size: 19rpx; text-align: center; }
+.lap-chip text + text { margin-top: 5rpx; color: #d6efa9; font-size: 20rpx; }
+.lap-chip.pending { border-color: rgba(198,221,221,.12); color: #72898b; }
+.lap-chip.pending text + text { color: #708487; }
+.app-page .reset-button { width: 100%; min-height: 76rpx; border-color: rgba(239,130,122,.25); color: #e2a39a; font-size: 25rpx; }
+.finish-panel { border-color: rgba(194,242,121,.25); }
+.finish-result { display: flex; align-items: baseline; justify-content: space-between; margin: 19rpx 0 22rpx; color: #9db0a8; font-size: 25rpx; }
+.finish-result text:last-child { color: #d9f0ad; font-family: monospace; font-size: 37rpx; }
+.finish-input { margin-top: 8rpx; }
+.finish-options { display: flex; align-items: center; justify-content: space-between; margin-top: 20rpx; gap: 12rpx; }
+.mine-check { display: flex; align-items: center; color: #c0d3c9; font-size: 25rpx; }
+.finish-options picker { flex: 1; min-width: 0; }
+.round-select { min-width: 0; padding: 14rpx 12rpx; border: 1rpx solid rgba(198,221,221,.17); border-radius: 10rpx; color: #a8bdb6; font-size: 21rpx; white-space: nowrap; }
+.finish-actions { display: flex; gap: 12rpx; margin-top: 22rpx; }
+.app-page .finish-actions button { flex: 1; min-width: 0; min-height: 84rpx; font-size: 25rpx; }
+.summary-grid { display: flex; gap: 12rpx; margin-top: 26rpx; }
+.summary-card { display: flex; flex: 1; min-width: 0; padding: 18rpx; flex-direction: column; border: 1rpx solid rgba(198,221,221,.14); border-radius: 12rpx; background: #10191e; }
+.summary-card.fastest { border-color: rgba(194,242,121,.28); background: rgba(194,242,121,.05); }
+.summary-card > text:first-child { color: #94aaa5; font-size: 22rpx; }
+.summary-time { margin-top: 8rpx; color: #d6eda8; font-family: monospace; font-size: 31rpx; }
+.summary-note { margin-top: 6rpx; overflow: hidden; color: #8fa6a3; font-size: 20rpx; text-overflow: ellipsis; white-space: nowrap; }
+.records-heading { display: flex; align-items: flex-end; justify-content: space-between; margin: 32rpx 0 14rpx; }
+.records-actions { display: flex; align-items: center; gap: 10rpx; }
+.records-title { margin-top: 8rpx; color: #dce6df; font-size: 31rpx; }
+.app-page .mine-filter { min-height: 64rpx; padding: 8rpx 14rpx; border: 1rpx solid rgba(115,217,208,.22); border-radius: 9rpx; color: #9bb5ae; font-size: 21rpx; }
+.app-page .mine-filter.active { border-color: rgba(194,242,121,.35); color: #c2f279; background: rgba(194,242,121,.07); }
+.clear-records { min-height: 64rpx; padding: 8rpx 13rpx; border: 1rpx solid rgba(239,130,122,.25); border-radius: 9rpx; color: #d7978f; font-size: 21rpx; }
+.record-swipe { position: relative; margin-top: 12rpx; overflow: hidden; border-radius: 14rpx; }
+.record-card { position: relative; display: flex; align-items: flex-start; margin-top: 0; padding: 18rpx; border: 1rpx solid rgba(198,221,221,.15); border-radius: 14rpx; background: #10191e; transition: transform .18s ease; }
+.record-card.has-drop { border-color: rgba(238,185,104,.35); }
+.record-delete { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 144rpx; min-height: 100%; padding: 0; border: 0; border-radius: 0; background: rgba(166,67,72,.9); color: #fff3ed; font-size: 25rpx; }
+.record-rank { display: flex; flex: 0 0 46rpx; width: 46rpx; height: 46rpx; margin: 4rpx 14rpx 0 0; align-items: center; justify-content: center; border: 1rpx solid rgba(115,217,208,.2); border-radius: 50%; color: #9dbbad; font-family: monospace; font-size: 21rpx; }
+.record-main { flex: 1; min-width: 0; }
+.record-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8rpx; }
+.record-time { color: #cfeaa6; font-family: monospace; font-size: 37rpx; }
+.record-date { color: #8ca2a2; font-size: 21rpx; }
+.record-note { margin-top: 10rpx; color: #c5d5ca; font-size: 25rpx; overflow-wrap: anywhere; }
+.record-meta { margin-top: 10rpx; color: #8ca5a2; font-size: 21rpx; line-height: 1.5; overflow-wrap: anywhere; }
+.record-laps { display: flex; gap: 7rpx; margin-top: 12rpx; }
+.lap-result { display: flex; flex: 1 1 0; min-width: 0; padding: 7rpx 3rpx; flex-direction: column; align-items: center; justify-content: center; border: 1rpx solid rgba(115,217,208,.14); border-radius: 8rpx; background: rgba(115,217,208,.035); font-family: monospace; font-variant-numeric: tabular-nums; }
+.lap-result-index { color: #91a4a4; font-size: 18rpx; font-weight: 700; white-space: nowrap; }
+.lap-result-time { margin-top: 4rpx; font-size: 23rpx; font-weight: 600; }
+.lap-below-average .lap-result-time { color: #ee8885; }
+.lap-above-average .lap-result-time { color: #c2f279; }
+.lap-equal-average .lap-result-time { color: #73d9d0; }
+.drop-icon { margin-left: 10rpx; color: #e5bd7d; font-size: 21rpx; }
+.my-car-tag { margin-left: 8rpx; color: #c2f279; font-size: 21rpx; }
+.empty-records { padding: 38rpx 24rpx; border: 1rpx dashed rgba(198,221,221,.18); border-radius: 14rpx; color: #93a8a7; font-size: 25rpx; line-height: 1.6; text-align: center; }
+.race-footnote { margin-top: 22rpx; color: #879f9e; font-size: 22rpx; line-height: 1.5; text-align: center; }
+.race-page.has-stopwatch-dock { padding-bottom: calc(800rpx + env(safe-area-inset-bottom)); }
+.stopwatch-dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; padding: 16rpx 24rpx 0; border-top: 1rpx solid rgba(115,217,208,.18); background: #0b1419; box-shadow: 0 -12rpx 30rpx rgba(0,0,0,.16); }
+/* Transfer the former bottom gap to the touch area; the native tab bar owns the bottom safe area. */
+.race-page .stopwatch-dock .stopwatch-face { min-height: 400rpx; height: calc(412rpx + env(safe-area-inset-bottom)); overflow: hidden; border: 1rpx solid rgba(115,217,208,.3); border-radius: 20rpx; background: #122127; }
+.stopwatch-dock .race-card { margin: 0 0 12rpx; padding: 16rpx 20rpx; }
+.stopwatch-dock .lap-strip { margin: 14rpx -4rpx 8rpx; }
+.stopwatch-dock .stopwatch-orbit { width: 360rpx; height: 360rpx; }
+.stopwatch-dock .stopwatch-core { min-height: 180rpx; padding: 14rpx 24rpx; border: 0; background: transparent; box-shadow: none; }
+.stopwatch-dock .race-footnote { margin-top: 10rpx; }
+.stopwatch-dock.is-finished { position: static; padding: 18rpx 0 0; border: 0; background: transparent; box-shadow: none; }
+
+.device-panel { margin-bottom: 20rpx; padding: 20rpx 24rpx; }
+.device-heading { font-size: 25rpx; color: #dcf3b1; }
+.device-status { margin-top: 10rpx; font-size: 23rpx; color: #a4b8b0; }
+.device-actions { display: flex; gap: 16rpx; margin-top: 14rpx; }
+.device-actions .ui-button { margin: 0; }
+.device-hint { margin-top: 14rpx; color: #8ead9e; font-size: 21rpx; }

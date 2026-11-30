@@ -1,0 +1,31 @@
+.profile-card { display: flex; align-items: center; margin-top: 24rpx; padding: 24rpx; border: 1rpx solid rgba(115,217,208,.25); border-radius: 18rpx; background: linear-gradient(120deg, rgba(115,217,208,.1), rgba(194,242,121,.04)); }
+.profile-mark { display: flex; flex: 0 0 80rpx; height: 80rpx; margin-right: 20rpx; align-items: center; justify-content: center; border: 1rpx solid rgba(194,242,121,.35); border-radius: 18rpx; color: #c2f279; font-family: monospace; font-size: 38rpx; }
+.profile-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.profile-caption { color: #8fa8a9; font-size: 22rpx; }
+.profile-name { margin-top: 6rpx; color: #e1eae2; font-size: 32rpx; overflow-wrap: anywhere; }
+.profile-meta { margin-top: 8rpx; color: #9ab0ab; font-size: 23rpx; }
+.profile-status { display: none; }
+.user-row { display: flex; align-items: center; min-height: 104rpx; margin-top: 16rpx; padding: 18rpx 14rpx; border: 1rpx solid rgba(198,221,221,.13); border-radius: 12rpx; background: #0c151a; }
+.user-row.is-active { border-color: rgba(115,217,208,.35); background: rgba(115,217,208,.06); }
+.user-avatar { display: flex; flex: 0 0 64rpx; height: 64rpx; align-items: center; justify-content: center; margin-right: 18rpx; border-radius: 50%; background: rgba(115,217,208,.1); color: #a1d8c7; font-size: 28rpx; }
+.user-row-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.user-row-copy text { color: #8ba2a4; font-size: 22rpx; }
+.user-row-copy .user-name { color: #d5e1d7; font-size: 28rpx; font-weight: 500; overflow-wrap: anywhere; }
+.active-check { margin-left: 12rpx; color: #c2f279; font-size: 28rpx; }
+.user-chevron { margin-left: 12rpx; color: #819a9d; font-size: 34rpx; }
+.backup-copy { margin-top: 18rpx; color: #a1b4af; font-size: 25rpx; line-height: 1.65; }
+.backup-actions { display: flex; flex-direction: column; margin-top: 22rpx; }
+.app-page .backup-actions button { width: 100%; min-height: 88rpx; margin-top: 12rpx; font-size: 27rpx; }
+.backup-hint { margin-top: 16rpx; color: #8b9fa1; font-size: 23rpx; }
+.backup-status { margin-top: 18rpx; color: #b7d79c; font-size: 23rpx; line-height: 1.6; }
+.backup-status.backup-pending { color: #e9bd78; }
+.backup-text-actions { display: flex; gap: 14rpx; margin-top: 14rpx; }
+.app-page .backup-text-actions button { flex: 1; margin: 0; min-height: 76rpx; font-size: 23rpx; }
+.module-row { display: flex; align-items: flex-start; padding-top: 22rpx; margin-top: 22rpx; border-top: 1rpx solid rgba(198,221,221,.1); }
+.module-index { display: flex; flex: 0 0 50rpx; height: 50rpx; align-items: center; justify-content: center; margin-right: 14rpx; border: 1rpx solid rgba(115,217,208,.23); border-radius: 10rpx; color: #9bbfab; font-family: monospace; font-size: 23rpx; }
+.module-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.module-copy text { color: #8ca3a6; font-size: 23rpx; line-height: 1.6; }
+.module-copy .module-name { color: #cddbd0; font-size: 28rpx; font-weight: 500; }
+.module-state { flex-shrink: 0; margin-left: 10rpx; padding-top: 4rpx; color: #97a8a7; font-size: 22rpx; }
+.module-state.ready { color: #adc991; }
+.mine-disclaimer { margin-top: 24rpx; color: #8a9f9e; font-size: 23rpx; line-height: 1.65; }

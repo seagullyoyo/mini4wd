@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+*.local.js
+*.local.json
+*.local.jsonc
+*.pem
+*.key
+.DS_Store

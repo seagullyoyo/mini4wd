@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1116" />
+    <meta name="description" content="迷你四驱车马达资料与清洗状态管理" />
+    <title>马达管理 · MINI4WD KIT</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="MINI4WD KIT 首页">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-wordmark">MINI4WD <b>KIT</b></span>
+        </a>
+        <div class="topbar-right">
+          <span class="local-status"><i></i> 本地数据</span>
+          <button class="button button-quiet user-button" id="openUsersButton" type="button" title="用户管理" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>
+            <span id="userButtonName">默认用户</span>
+          </button>
+          <div class="motor-actions" id="motorActions">
+          <button class="button button-quiet" id="exportButton" type="button" title="导出 JSON 备份">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.8m0 0L6.8 7m3.2-3.2L13.2 7M4 11.2v4.3c0 .8.7 1.5 1.5 1.5h9c.8 0 1.5-.7 1.5-1.5v-4.3" /></svg>
+            <span>导出</span>
+          </button>
+          <button class="button button-quiet" id="importButton" type="button" title="从 JSON 备份恢复">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 7.5v8.7m0 0 3.2-3.2M10 16.2l-3.2-3.2M4 8.8V4.5C4 3.7 4.7 3 5.5 3h9c.8 0 1.5.7 1.5 1.5v4.3" /></svg>
+            <span>导入</span>
+          </button>
+          <button class="button button-quiet button-demo-clear" id="removeDemoButton" type="button" title="移除演示数据" hidden>移除演示数据</button>
+          <input id="importFile" class="visually-hidden" type="file" accept="application/json,.json" />
+          <span class="topbar-divider"></span>
+          <button class="button button-primary" id="addMotorButton" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+            <span>新增马达</span>
+          </button>
+          </div>
+        </div>
+      </header>
+
+      <nav class="primary-tabs" role="tablist" aria-label="工具箱功能">
+        <button class="primary-tab is-active" id="motorTab" type="button" role="tab" aria-selected="true" aria-controls="motorPanel" data-tab="motorPanel"><span class="tab-index">01</span>马达管理</button>
+        <button class="primary-tab" id="paceTab" type="button" role="tab" aria-selected="false" aria-controls="pacePanel" data-tab="pacePanel" tabindex="-1"><span class="tab-index">02</span>配速辅助</button>
+        <button class="primary-tab" id="roadbookTab" type="button" role="tab" aria-selected="false" aria-controls="roadbookPanel" data-tab="roadbookPanel" tabindex="-1"><span class="tab-index">03</span>赛道路书</button>
+        <button class="primary-tab" id="slowMotionTab" type="button" role="tab" aria-selected="false" aria-controls="slowMotionPanel" data-tab="slowMotionPanel" tabindex="-1"><span class="tab-index">04</span>慢动作分析</button>
+        <button class="primary-tab" id="rampSimTab" type="button" role="tab" aria-selected="false" aria-controls="rampSimPanel" data-tab="rampSimPanel" tabindex="-1"><span class="tab-index">05</span>坡道模拟</button>
+        <button class="primary-tab" id="cornerSimTab" type="button" role="tab" aria-selected="false" aria-controls="cornerSimPanel" data-tab="cornerSimPanel" tabindex="-1"><span class="tab-index">06</span>弯道导轮</button>
+      </nav>
+
+      <main id="top">
+        <section class="tab-panel is-active" id="motorPanel" role="tabpanel" aria-labelledby="motorTab">
+          <div class="finder-results" id="finderResults" aria-live="polite" hidden></div>
+
+          <section class="workspace" aria-labelledby="tableHeading">
+          <div class="workspace-heading">
+            <div class="section-title">
+              <div class="section-kicker">INVENTORY <span>— 01</span></div>
+              <h2 id="tableHeading">马达档案</h2>
+              <div class="inventory-counts" aria-label="马达数量">
+                <span>共 <b id="totalCount">0</b> 颗</span>
+                <button class="due-count-button" id="showDueButton" type="button" aria-pressed="false" title="点击查看待洗马达"><span class="due-count-dot"></span>待洗 <b id="dueCount">0</b><span class="due-count-hint">查看</span></button>
+                <span class="visible-count-label">当前显示 <b id="visibleCount">0</b> 颗</span>
+              </div>
+            </div>
+            <div class="table-tools">
+              <button class="button button-match" id="openMotorFinder" type="button">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.7" /><path d="m13 13 4 4" /></svg>
+                <span>选马达</span>
+              </button>
+              <label class="search-box" for="searchInput">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.7" /><path d="m13 13 4 4" /></svg>
+                <input id="searchInput" type="search" placeholder="搜索编号、昵称或备注" autocomplete="off" />
+                <kbd>⌘ K</kbd>
+              </label>
+              <label class="filter-select-wrap" for="cleanFilter">
+                <span class="visually-hidden">清洗状态筛选</span>
+                <select id="cleanFilter">
+                  <option value="all">全部状态</option>
+                  <option value="due">待清洗</option>
+                  <option value="soon">即将清洗</option>
+                  <option value="ok">状态良好</option>
+                </select>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
+              </label>
+            </div>
+          </div>
+
+          <div class="table-frame">
+            <div class="table-scroll" id="tableScroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="col-id"><button class="sort-button" data-sort="id" type="button">编号 <span>↕</span></button><small>点击查看历史</small></th>
+                    <th class="col-name">昵称</th>
+                    <th class="col-rpm"><button class="sort-button" data-sort="unloadedRpm" type="button">空载转速 <span>↕</span></button><small>RPM</small></th>
+                    <th class="col-rpm"><button class="sort-button" data-sort="loadedRpm" type="button">负载转速 <span>↕</span></button><small>RPM</small></th>
+                    <th class="col-current">电流<small>A</small></th>
+                    <th class="col-torque"><button class="sort-button" data-sort="torque" type="button">扭力 <span>↕</span></button><small>公式计算</small></th>
+                    <th class="col-uses"><button class="sort-button" data-sort="uses" type="button">使用次数 <span>↕</span></button></th>
+                    <th class="col-clean">清洗建议</th>
+                    <th class="col-dates">日期记录<small>购买 / 磨合 / 启用</small></th>
+                    <th class="col-method">磨合方式</th>
+                    <th class="col-notes">备注</th>
+                    <th class="col-actions"><span class="visually-hidden">操作</span></th>
+                  </tr>
+                </thead>
+                <tbody id="motorRows"></tbody>
+              </table>
+              <div class="empty-state" id="emptyState" hidden>
+                <div class="empty-icon" aria-hidden="true"><span></span><span></span></div>
+                <h3 id="emptyTitle">车库还是空的</h3>
+                <p id="emptyCopy">添加第一颗马达，开始建立你的调车档案。</p>
+                <button class="button button-primary" id="emptyAddButton" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg><span>新增第一颗马达</span></button>
+              </div>
+            </div>
+            <div class="table-footer">
+              <span><span class="footer-led"></span> 自动保存在此浏览器</span>
+              <span>扭力比 = 负载转速 ÷ 空载转速 × 100</span>
+            </div>
+          </div>
+          </section>
+        </section>
+
+        <section class="tab-panel placeholder-panel" id="pacePanel" role="tabpanel" aria-labelledby="paceTab" hidden>
+          <section class="pace-workspace" aria-labelledby="paceHeading">
+            <div class="pace-page-heading">
+              <div>
+                <div class="section-kicker">PACE ASSIST <span>— 01</span></div>
+                <h2 id="paceHeading">理论轮速计算</h2>
+                <p>按马达转速、实际传动比与轮径，估算无传动损耗时的理论速度。</p>
+              </div>
+              <span class="pace-model-tag"><i></i> 理论模型 · 无损耗</span>
+            </div>
+
+            <div class="pace-calculator-card">
+              <div class="pace-drive-select">
+                <div class="pace-field-heading"><span>传动结构</span><small>选择底盘类型</small></div>
+                <div class="drive-type-options" role="group" aria-label="传动结构">
+                  <button class="drive-type-button is-active" id="midshipDrive" type="button" data-drive-type="midship" aria-pressed="true"><span class="drive-type-index">TWIN SHAFT</span><b>中置双轴</b><small>MS / MA / ME</small></button>
+                  <button class="drive-type-button" id="singleShaftDrive" type="button" data-drive-type="single" aria-pressed="false"><span class="drive-type-index">SINGLE SHAFT</span><b>单轴传动</b><small>前置 / 后置轴车</small></button>
+                </div>
+              </div>
+
+              <div class="pace-input-grid">
+                <label class="pace-field" for="paceMotorRpm">
+                  <span class="pace-field-heading"><span>马达转速</span><small>RPM</small></span>
+                  <div class="pace-input-unit"><input id="paceMotorRpm" type="number" min="1" max="200000" step="any" inputmode="decimal" value="28000" /><small>rpm</small></div>
+                </label>
+                <label class="pace-field" for="paceGearPreset">
+                  <span class="pace-field-heading"><span>齿轮组合</span><small>选择标称组合</small></span>
+                  <select id="paceGearPreset"></select>
+                </label>
+                <label class="pace-field" for="paceActualRatio">
+                  <span class="pace-field-heading"><span>实际齿比</span><small>马达转数 : 车轮转数</small></span>
+                  <div class="pace-input-unit"><input id="paceActualRatio" type="number" min="0.1" max="100" step="any" inputmode="decimal" value="3.5" /><small>: 1</small></div>
+                </label>
+                <label class="pace-field" for="paceTireDiameter">
+                  <span class="pace-field-heading"><span>轮胎直径</span><small>MM</small></span>
+                  <div class="pace-input-unit"><input id="paceTireDiameter" type="number" min="1" max="100" step="any" inputmode="decimal" value="22.5" /><small>mm</small></div>
+                </label>
+              </div>
+
+              <div class="pace-gear-note" id="paceGearNote" aria-live="polite"></div>
+
+              <div class="pace-results" aria-live="polite" aria-label="理论计算结果">
+                <article class="pace-result-card pace-result-primary"><span>理论轮速</span><b id="paceSpeedResult">—</b><small>km/h <i>不计传动损耗</i></small></article>
+                <article class="pace-result-card"><span>车轮转速</span><b id="paceWheelRpmResult">—</b><small>RPM <i>马达转速 ÷ 实际齿比</i></small></article>
+                <article class="pace-result-card"><span>每分钟行驶</span><b id="paceDistanceResult">—</b><small>m/min <i>按轮胎外径计算</i></small></article>
+              </div>
+
+              <div class="pace-equation"><span>计算方式</span><code>理论速度 = 马达转速 ÷ 实际齿比 × π × 轮胎直径 × 60 ÷ 1,000,000</code><small>轮胎直径以 mm 输入；结果为理想圆周运动，不含形变、打滑与传动损耗。</small></div>
+            </div>
+
+            <section class="pace-reference-section" aria-labelledby="paceReferenceHeading">
+              <div class="pace-reference-heading">
+                <div><div class="section-kicker">QUICK REFERENCE <span>— MS / MA / ME</span></div><h2 id="paceReferenceHeading">常用轮径与转速速查</h2><p>理论速度 km/h · 与上方计算器使用相同公式</p></div>
+                <span class="pace-reference-badge">中置双轴示例</span>
+              </div>
+              <div class="pace-reference-grid" id="paceReferenceTables">
+                <article class="pace-reference-card" data-reference-ratio="3.5">
+                  <div class="pace-reference-card-heading"><div><h3><i class="gear-color-swatch swatch-lightgreen"></i><i class="gear-color-swatch swatch-pink"></i>3.5 : 1</h3><span>浅绿 + 粉色 · 实际 3.500 : 1</span></div><small>SPEED</small></div>
+                  <div class="pace-reference-scroll"><table class="pace-reference-table"><thead><tr><th>马达转速</th><th>22.5 mm</th><th>22.8 mm</th><th>23.0 mm</th></tr></thead><tbody>
+                    <tr><th>28,000</th><td>33.929</td><td>34.382</td><td>34.683</td></tr><tr><th>29,000</th><td>35.141</td><td>35.610</td><td>35.922</td></tr><tr><th>30,000</th><td>36.353</td><td>36.837</td><td>37.161</td></tr><tr><th>31,000</th><td>37.564</td><td>38.065</td><td>38.399</td></tr>
+                  </tbody></table></div>
+                </article>
+                <article class="pace-reference-card" data-reference-ratio="3.667">
+                  <div class="pace-reference-card-heading"><div><h3><i class="gear-color-swatch swatch-yellow"></i><i class="gear-color-swatch swatch-pink"></i>标称 3.7 : 1</h3><span>黄色 + 粉色 · 实际 3.667 : 1</span></div><small>BALANCE</small></div>
+                  <div class="pace-reference-scroll"><table class="pace-reference-table"><thead><tr><th>马达转速</th><th>22.5 mm</th><th>22.8 mm</th><th>23.0 mm</th></tr></thead><tbody>
+                    <tr><th>28,000</th><td>32.384</td><td>32.816</td><td>33.104</td></tr><tr><th>29,000</th><td>33.541</td><td>33.988</td><td>34.286</td></tr><tr><th>30,000</th><td>34.697</td><td>35.160</td><td>35.468</td></tr><tr><th>31,000</th><td>35.854</td><td>36.332</td><td>36.650</td></tr>
+                  </tbody></table></div>
+                </article>
+                <article class="pace-reference-card" data-reference-ratio="4.05">
+                  <div class="pace-reference-card-heading"><div><h3><i class="gear-color-swatch swatch-blue"></i><i class="gear-color-swatch swatch-orange"></i>标称 4 : 1</h3><span>蓝色 + 橙色 · 实际 4.050 : 1</span></div><small>TORQUE</small></div>
+                  <div class="pace-reference-scroll"><table class="pace-reference-table"><thead><tr><th>马达转速</th><th>22.5 mm</th><th>22.8 mm</th><th>23.0 mm</th></tr></thead><tbody>
+                    <tr><th>28,000</th><td>29.322</td><td>29.712</td><td>29.973</td></tr><tr><th>29,000</th><td>30.369</td><td>30.774</td><td>31.044</td></tr><tr><th>30,000</th><td>31.416</td><td>31.835</td><td>32.114</td></tr><tr><th>31,000</th><td>32.463</td><td>32.896</td><td>33.185</td></tr>
+                  </tbody></table></div>
+                </article>
+              </div>
+              <p class="pace-reference-footnote">速查表为中置双轴常见齿轮组合；3.7 与 4.0 按齿数计算后的实际值计算。数据保留三位小数。</p>
+            </section>
+          </section>
+        </section>
+        <section class="tab-panel placeholder-panel" id="roadbookPanel" role="tabpanel" aria-labelledby="roadbookTab" hidden>
+          <section class="roadbook-workspace" aria-labelledby="roadbookHeading">
+            <div class="roadbook-page-heading">
+              <div><div class="section-kicker">COURSE ROADBOOK <span>— IMAGE ANALYSIS</span></div><h2 id="roadbookHeading">赛道路书</h2><p>上传赛道图，识别跑道结构与难点，生成防守和进攻路线。</p></div>
+              <div class="roadbook-actions"><span class="roadbook-service-badge is-checking" id="roadbookAIService"><i></i>检查 AI 服务…</span><details class="roadbook-setup-help" id="roadbookSetupHelp"><summary>配置说明</summary><div><section id="roadbookLocalSetup"><b>启动本地 AI 服务</b><p>在项目目录的终端运行以下命令，然后打开 <code>http://127.0.0.1:4173</code>。直接打开 index.html 可预览其他页面，但 AI 分析需要本地服务。</p><code class="roadbook-setup-command">GEMINI_API_KEY="你的密钥" node server.js</code></section><section id="roadbookHostedSetup" hidden><b>线上 AI 尚未配置</b><p>请网站管理员在 Cloudflare Worker 中设置加密 Secret：<code>GEMINI_API_KEY</code>，再重新部署。访客无需填写或分享密钥。</p></section><small>图片会发送至 Gemini。免费额度与计费层级取决于密钥项目；若启用了付费层，超出免费额度可能收费。想严格免费使用，请使用未启用计费的项目；额度耗尽时本工具不会切换模型。</small></div></details><button class="button button-quiet" id="roadbookNewButton" type="button">新建路书</button><button class="button button-quiet" id="roadbookExportButton" type="button" disabled>导出报告</button></div>
+            </div>
+
+            <section class="roadbook-upload" id="roadbookUpload" aria-label="上传赛道图">
+              <input id="roadbookFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="roadbook-upload-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 33.5v4A2.5 2.5 0 0 0 10.5 40h27a2.5 2.5 0 0 0 2.5-2.5v-4M24 32V8m0 0-9 9m9-9 9 9" /></svg></div>
+              <div class="roadbook-upload-copy"><b>粘贴或拖入赛道图</b><span>也可以从设备选择 PNG、JPG 或 WebP 图片</span><small>识别跑道走向和难点名称；忽略作者排版、水印等非赛道内容</small></div>
+              <button class="button button-match" id="roadbookChooseButton" type="button">选择图片</button>
+            </section>
+
+            <section class="roadbook-project" id="roadbookProject" hidden>
+              <div class="roadbook-project-bar">
+                <label class="roadbook-name-field" for="roadbookName"><span>路书名称</span><input id="roadbookName" type="text" maxlength="80" placeholder="例如：周末练习赛 · 技术场" /></label>
+                <div class="roadbook-project-meta"><span id="roadbookProjectStatus"><i></i> 已载入图片</span><button class="button button-quiet" id="roadbookSaveButton" type="button">保存路书</button><button class="button button-primary" id="roadbookAnalyzeButton" type="button"><span class="roadbook-analyze-icon">✳</span>识别并分析</button></div>
+              </div>
+              <label class="roadbook-note-field" for="roadbookUserNote"><span>补充说明 <small>选填</small></span><input id="roadbookUserNote" type="text" maxlength="1200" placeholder="例如：图上方向箭头是实际行驶方向，标注的‘慢头’请保留原名" /></label>
+              <p class="roadbook-ai-disclosure">点击分析后，图片会发送至 Google Gemini；Free Tier 提交内容可能用于改进 Google 产品。计费状态由密钥所属项目决定。</p>
+
+              <div class="roadbook-workbench">
+                <section class="roadbook-canvas-panel" aria-label="赛道图与分析图层">
+                  <div class="roadbook-canvas-toolbar"><div class="roadbook-view-tabs" role="tablist" aria-label="路线视图"><button type="button" class="roadbook-view-tab is-active" data-route-view="track" aria-pressed="true">识别结果</button><button type="button" class="roadbook-view-tab" data-route-view="defensive" aria-pressed="false" disabled>防守路线</button><button type="button" class="roadbook-view-tab" data-route-view="aggressive" aria-pressed="false" disabled>进攻路线</button></div><div class="roadbook-canvas-tools"><button type="button" id="roadbookZoomOut" aria-label="缩小">−</button><span id="roadbookZoomLabel">100%</span><button type="button" id="roadbookZoomIn" aria-label="放大">+</button><button type="button" id="roadbookFit" title="适合画布">适配</button></div></div>
+                  <div class="roadbook-canvas" id="roadbookCanvas"><div class="roadbook-canvas-inner" id="roadbookCanvasInner"><img id="roadbookImage" alt="上传的赛道图" /><svg id="roadbookOverlay" class="roadbook-overlay" aria-label="赛道识别与路线标注"></svg><div class="roadbook-canvas-empty" id="roadbookCanvasEmpty"><span>TRACK MAP</span><b>等待赛道图</b><small>上传图片后在这里预览与校正</small></div></div></div>
+                  <div class="roadbook-canvas-footer"><span><i class="roadbook-dot-dot"></i> 原图保持不变，分析标记作为独立图层</span><span id="roadbookImageDimensions">—</span></div>
+                </section>
+
+                <aside class="roadbook-inspector">
+                  <div class="roadbook-inspector-head"><div><div class="section-kicker">TRACK REPORT</div><h3>赛道分析</h3></div><span class="roadbook-confidence" id="roadbookOverallConfidence">待识别</span></div>
+                  <div class="roadbook-summary-empty" id="roadbookSummaryEmpty"><span>识别后显示弯道、起跳、直道与高风险区域统计。</span></div>
+                  <div class="roadbook-report-content" id="roadbookReportContent" hidden>
+                    <section class="roadbook-orientation"><div class="roadbook-direction-line"><span>START</span><b id="roadbookStartEvidence">起点依据</b><i>→</i><span>FINISH</span><b id="roadbookFinishEvidence">终点依据</b></div><div class="roadbook-lane-order"><span>道序</span><b id="roadbookLaneOrder">待识别</b></div><div class="roadbook-direction-source"><span>方向依据</span><b id="roadbookDirectionEvidence">待确认</b></div></section>
+                    <div class="roadbook-stat-grid" id="roadbookStats"></div>
+                    <section class="roadbook-report-section"><div class="roadbook-report-section-title"><b>关键风险</b><small>TOP 1–3</small></div><div class="roadbook-risk-list" id="roadbookRiskList"></div></section>
+                    <section class="roadbook-report-section"><div class="roadbook-report-section-title"><b>插弯关注区域</b><small id="roadbookCutInCount">0 处</small></div><div class="roadbook-cut-list" id="roadbookCutList"></div></section>
+                    <section class="roadbook-report-section"><div class="roadbook-report-section-title"><b>低置信度区域</b><small id="roadbookUncertaintyCount">0 处</small></div><div class="roadbook-uncertainty-list" id="roadbookUncertaintyList"></div></section>
+                    <section class="roadbook-report-section roadbook-segment-section"><div class="roadbook-report-section-title"><b>识别分段</b><small>可点击定位并修正</small></div><div class="roadbook-segment-editor-list" id="roadbookSegmentEditorList"></div></section>
+                  </div>
+                </aside>
+              </div>
+
+              <section class="roadbook-routes" id="roadbookRoutes" hidden>
+                <div class="roadbook-section-heading"><div><div class="section-kicker">LINE PLAN <span>— TWO STRATEGIES</span></div><h3>路线方案</h3></div><span class="roadbook-route-tip">点击分段可在图中定位</span></div>
+                <p class="roadbook-route-disclaimer">路线为基于图片的行驶示意，需结合现场赛道与实车状态确认。</p>
+                <div class="roadbook-route-grid"><article class="roadbook-route-card defensive"><div class="roadbook-route-card-head"><div><span class="roadbook-route-icon">D</span><div><h4>防守路线</h4><small>减少换道 · 提高容错</small></div></div><span class="roadbook-risk-pill" id="roadbookDefensiveRisk">—</span></div><p id="roadbookDefensiveSummary"></p><div class="roadbook-segment-list" id="roadbookDefensiveSegments"></div></article><article class="roadbook-route-card aggressive"><div class="roadbook-route-card-head"><div><span class="roadbook-route-icon">A</span><div><h4>进攻路线</h4><small>缩短走线 · 主动抢速</small></div></div><span class="roadbook-risk-pill" id="roadbookAggressiveRisk">—</span></div><p id="roadbookAggressiveSummary"></p><div class="roadbook-segment-list" id="roadbookAggressiveSegments"></div></article></div>
+              </section>
+            </section>
+
+            <section class="roadbook-library" aria-labelledby="roadbookLibraryHeading"><div class="roadbook-section-heading"><div><div class="section-kicker">SAVED TRACKS <span>— LOCAL</span></div><h3 id="roadbookLibraryHeading">已保存路书</h3></div><span class="roadbook-library-count" id="roadbookLibraryCount">0 项</span></div><div class="roadbook-library-list" id="roadbookLibraryList"><div class="roadbook-library-empty">分析并保存的路书会出现在这里。</div></div></section>
+          </section>
+        </section>
+        <section class="tab-panel placeholder-panel" id="slowMotionPanel" role="tabpanel" aria-labelledby="slowMotionTab" hidden>
+          <div class="placeholder-content">
+            <span class="placeholder-index">04 / SLOW MOTION LAB</span>
+            <h1>慢动作分析</h1>
+            <span class="placeholder-status"><i></i> 功能规划中</span>
+          </div>
+        </section>
+        <section class="tab-panel" id="rampSimPanel" role="tabpanel" aria-labelledby="rampSimTab" hidden>
+          <section class="ramp-sim-workspace" aria-labelledby="rampSimHeading">
+            <div class="ramp-sim-heading">
+              <div>
+                <div class="section-kicker">RAMP CONTACT SIMULATOR <span>— 05</span></div>
+                <h2 id="rampSimHeading">蛙腿 · 坡道接触模拟</h2>
+              </div>
+              <a class="button button-quiet" href="ramp-simulator/vehicle-ramp-simulator.html" target="_blank" rel="noopener">独立窗口打开</a>
+            </div>
+            <div class="ramp-sim-frame-wrap">
+              <iframe class="ramp-sim-frame" id="rampSimFrame" src="ramp-simulator/vehicle-ramp-simulator.html" title="蛙腿 · 坡道接触模拟" loading="lazy"></iframe>
+            </div>
+          </section>
+        </section>
+        <section class="tab-panel" id="cornerSimPanel" role="tabpanel" aria-labelledby="cornerSimTab" hidden>
+          <section class="ramp-sim-workspace" aria-labelledby="cornerSimHeading">
+            <div class="ramp-sim-heading">
+              <div>
+                <div class="section-kicker">CORNER ROLLER SIMULATOR <span>— 06</span></div>
+                <h2 id="cornerSimHeading">导轮 · 弯道触壁模拟</h2>
+              </div>
+              <a class="button button-quiet" href="corner-simulator/vehicle-corner-simulator.html" target="_blank" rel="noopener">独立窗口打开</a>
+            </div>
+            <div class="ramp-sim-frame-wrap">
+              <iframe class="ramp-sim-frame" id="cornerSimFrame" src="corner-simulator/vehicle-corner-simulator.html" title="导轮 · 弯道触壁模拟" loading="lazy"></iframe>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <dialog class="finder-dialog user-dialog" id="userDialog" aria-labelledby="userDialogTitle">
+        <div class="finder-dialog-card">
+          <div class="dialog-heading">
+            <h2 id="userDialogTitle">用户管理 <small>本地用户</small></h2>
+            <button class="dialog-close" id="closeUserDialog" type="button" aria-label="关闭">×</button>
+          </div>
+          <label class="dialog-field user-current" for="userSelect">
+            <span>当前用户</span>
+            <select id="userSelect"></select>
+          </label>
+          <form class="user-form" id="renameUserForm">
+            <label class="dialog-field" for="currentUserName"><span>用户昵称</span><input id="currentUserName" type="text" maxlength="40" required autocomplete="off" /></label>
+            <button class="button button-quiet" type="submit">保存昵称</button>
+          </form>
+          <form class="user-form user-create" id="createUserForm">
+            <label class="dialog-field" for="newUserName"><span>新用户昵称</span><input id="newUserName" type="text" maxlength="40" required autocomplete="off" /></label>
+            <button class="button button-primary" type="submit"><span aria-hidden="true">+</span>新增用户</button>
+          </form>
+          <p class="user-error" id="userError" role="alert"></p>
+        </div>
+      </dialog>
+
+      <dialog class="finder-dialog" id="motorFinderDialog" aria-labelledby="dialogTitle">
+        <form id="finderForm" class="finder-dialog-card">
+          <div class="dialog-heading">
+            <div>
+              <div class="section-kicker">MOTOR MATCH <span>— FILTER</span></div>
+              <h2 id="dialogTitle">告诉我你的需求</h2>
+            </div>
+            <button class="dialog-close" id="closeFinderDialog" type="button" aria-label="关闭">×</button>
+          </div>
+          <div class="finder-dialog-fields">
+            <label class="dialog-field" for="targetUnloadedRpm">
+              <span>目标空载转速 <b>必填 · ±1000</b></span>
+              <div class="finder-input-unit"><input id="targetUnloadedRpm" type="number" min="1" step="any" inputmode="decimal" placeholder="例如 24050" required /><small>RPM</small></div>
+            </label>
+            <label class="dialog-field" for="targetRpm">
+              <span>目标负载转速 <b>选填 · ±1000</b></span>
+              <div class="finder-input-unit"><input id="targetRpm" type="number" min="1" step="any" inputmode="decimal" placeholder="不限制" /><small>RPM</small></div>
+            </label>
+            <label class="dialog-field" for="torquePreference">
+              <span>扭力偏好</span>
+              <select id="torquePreference"><option value="any">不限</option><option value="high">偏大 · 高扭力</option><option value="low">偏小 · 低扭力</option></select>
+            </label>
+            <label class="dialog-field" for="currentLimit">
+              <span>电流区间</span>
+              <select id="currentLimit"><option value="any">不限</option><option value="0.6">低于 0.6 A</option><option value="0.7">低于 0.7 A</option></select>
+            </label>
+          </div>
+          <div class="dialog-actions">
+            <span>扭力分界：车库已测马达的扭力比中位数。</span>
+            <button class="button button-match" id="findMotorButton" type="submit">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.7" /><path d="m13 13 4 4" /></svg>
+              <span>推荐编号</span>
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="calibration-dialog" id="calibrationDialog" aria-labelledby="calibrationMotorTitle">
+        <div class="calibration-dialog-card">
+          <div class="calibration-dialog-heading">
+            <div>
+              <div class="section-kicker">MOTOR CALIBRATION <span>— HISTORY</span></div>
+              <h2 id="calibrationMotorTitle">马达标定历史</h2>
+              <p id="calibrationCount"></p>
+            </div>
+            <button class="dialog-close" id="closeCalibrationDialog" type="button" aria-label="关闭">×</button>
+          </div>
+
+          <section class="calibration-chart-section" aria-labelledby="calibrationChartTitle">
+            <div class="calibration-section-heading">
+              <h3 id="calibrationChartTitle">转速趋势</h3>
+            </div>
+            <div class="calibration-legend" id="calibrationLegend" hidden><span><i class="legend-unloaded"></i>空载转速</span><span><i class="legend-loaded"></i>负载转速</span><span id="calibrationLegendCurrent"><i class="legend-current"></i>电流</span></div>
+            <div id="calibrationChart" class="calibration-chart-wrap"></div>
+          </section>
+
+          <form class="calibration-form" id="calibrationForm">
+            <div class="calibration-form-heading"><h3>新增标定</h3><span>保存后更新马达档案的当前值</span></div>
+            <div class="calibration-form-grid">
+              <label class="dialog-field calibration-time-field" for="calibrationTime"><span>标定日期 <b>必填</b></span><input id="calibrationTime" type="date" required /></label>
+              <label class="dialog-field" for="calibrationUnloadedRpm"><span>空载转速 <b>RPM · 必填</b></span><input id="calibrationUnloadedRpm" type="number" min="1" step="any" placeholder="例如 32000" required /></label>
+              <label class="dialog-field" for="calibrationLoadedRpm"><span>负载转速 <b>RPM · 必填</b></span><input id="calibrationLoadedRpm" type="number" min="1" step="any" placeholder="例如 26000" required /></label>
+              <label class="dialog-field" for="calibrationCurrent"><span>电流 <b>A · 选填</b></span><input id="calibrationCurrent" type="number" min="0" max="10" step="any" placeholder="例如 0.65" /></label>
+              <label class="dialog-field calibration-notes-field" for="calibrationNotes"><span>备注 <b>选填</b></span><textarea id="calibrationNotes" rows="2" maxlength="300" placeholder="测试设备、环境或本次调整"></textarea></label>
+            </div>
+            <div class="calibration-form-footer"><span>至少有 3 次历史后，若转速偏离此前最多 5 次有效读数的中位数超过 2,500 RPM 且超过 10%，会自动标记并从图表剔除；记录仍保留，可手动恢复。</span><button class="button button-primary" type="submit">保存标定</button></div>
+          </form>
+
+          <section class="calibration-history-section" aria-labelledby="calibrationHistoryTitle">
+            <div class="calibration-section-heading"><h3 id="calibrationHistoryTitle">标定记录</h3><span>新记录在前</span></div>
+            <div id="calibrationHistory" class="calibration-history-list"></div>
+          </section>
+        </div>
+      </dialog>
+
+      <footer class="page-footer">
+        <span>MINI4WD KIT <i>·</i> MOTOR MANAGEMENT</span>
+        <span>LOCAL GARAGE <b>///</b> 001</span>
+      </footer>
+      <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <script src="user-store.js" defer></script>
+    <script src="user-manager.js" defer></script>
+    <script src="pace-assist.js" defer></script>
+    <script src="roadbook-storage.js" defer></script>
+    <script src="roadbook.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>

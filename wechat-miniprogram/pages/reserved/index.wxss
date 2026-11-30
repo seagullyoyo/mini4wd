@@ -1,0 +1,12 @@
+.reserved-intro { margin: 4rpx 0 20rpx; color: #91a6a5; font-size: 24rpx; line-height: 1.6; }
+.drawer-module { margin-top: 14rpx; overflow: hidden; border: 1rpx solid rgba(198,221,221,.16); border-radius: 14rpx; background: #10191e; }
+.drawer-module.is-open { border-color: rgba(115,217,208,.34); }
+.drawer-trigger { display: flex; width: 100%; min-height: 104rpx; padding: 20rpx 22rpx; align-items: center; justify-content: space-between; text-align: left; }
+.drawer-trigger > view { display: flex; min-width: 0; flex-direction: column; align-items: center; text-align: center; }
+.drawer-title { color: #dce9df; font-size: 29rpx; font-weight: 600; }
+.drawer-summary { margin-top: 6rpx; color: #91a6a5; font-size: 22rpx; text-align: center; }
+.drawer-chevron { flex: 0 0 auto; margin-left: 16rpx; color: #c2f279; font-size: 34rpx; font-weight: 300; }
+.drawer-content { padding: 0 22rpx 22rpx; border-top: 1rpx solid rgba(198,221,221,.1); }
+.drawer-section { display: flex; padding-top: 18rpx; flex-direction: column; color: #a8b9b3; font-size: 24rpx; line-height: 1.65; }
+.drawer-label { margin-bottom: 4rpx; color: #c2f279; font-size: 22rpx; }
+.drawer-action { width: 100%; min-height: 76rpx; margin-top: 20rpx; }

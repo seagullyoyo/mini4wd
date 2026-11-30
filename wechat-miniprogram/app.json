@@ -1,0 +1,34 @@
+{
+  "pages": [
+    "pages/motors/index",
+    "pages/pace/index",
+    "pages/race/index",
+    "pages/roadbook/index",
+    "pages/slow-motion/index",
+    "pages/reserved/index",
+    "pages/mine/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "迷你四驱车工具包",
+    "navigationBarBackgroundColor": "#0b1116",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0b1116",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#6f858d",
+    "selectedColor": "#e3f6b7",
+    "backgroundColor": "#050b0f",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/motors/index", "text": "马达管理" },
+      { "pagePath": "pages/pace/index", "text": "配速辅助" },
+      { "pagePath": "pages/race/index", "text": "赛中工具" },
+      { "pagePath": "pages/reserved/index", "text": "预留功能" },
+      { "pagePath": "pages/mine/index", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

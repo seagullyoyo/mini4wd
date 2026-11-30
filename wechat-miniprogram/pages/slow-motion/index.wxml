@@ -1,0 +1,59 @@
+<view class="app-page replay-page">
+  <view class="replay-heading">
+    <text class="eyebrow">LOCAL TRACKING LAB · 01</text>
+    <view class="page-title">精彩回放</view>
+    <view class="page-subtitle">选择目标车一次，逐帧跟踪并在遮挡后自动搜索恢复。</view>
+  </view>
+
+  <view wx:if="{{!videoPath}}" class="replay-empty panel">
+    <view class="replay-empty-mark"><text>◎</text></view>
+    <view class="replay-empty-title">选择一段比赛录像</view>
+    <view class="replay-empty-copy">视频在设备本地解码和跟踪，支持 40 秒以内、200 MB 以内的相册视频。</view>
+    <button class="ui-button primary-button full-button replay-select-button" bindtap="chooseVideo" size="mini" hover-class="button-hover">从相册选择</button>
+    <view class="replay-privacy"><text class="privacy-led"></text>不会上传视频 · 不保存任务记录</view>
+  </view>
+
+  <block wx:if="{{videoPath}}">
+    <view class="replay-file-card panel">
+      <view class="replay-file-copy"><text class="replay-file-name">{{videoName}}</text><text class="replay-file-meta">{{videoMeta}}</text></view>
+      <button class="ui-button quiet-button small-button" bindtap="chooseVideo" size="mini" hover-class="button-hover">换一段</button>
+    </view>
+
+    <view class="panel replay-stage-panel">
+      <view class="replay-stage-top"><view class="panel-title">目标车回放 <text class="muted">{{trackingState}}</text></view><text class="confidence-pill {{confidenceClass}}">置信度 {{confidenceText}}</text></view>
+      <view id="tracking-stage" class="tracking-stage" style="height: {{stageHeight}}px;">
+        <block wx:if="{{!selecting}}">
+          <video id="source-video" class="source-video" src="{{videoPath}}" initial-time="{{videoResumeTime}}" autoplay muted controls="{{false}}" object-fit="contain" show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}" show-fullscreen-btn="{{false}}" enable-progress-gesture="{{false}}" bindloadedmetadata="onNativeVideoLoaded" binderror="onNativeVideoError"></video>
+          <cover-view class="tracking-overlay" style="width: {{stageWidth}}px; height: {{stageHeight}}px;" bindtap="beginSelection">
+            <cover-view wx:if="{{markerVisible}}" class="live-target {{trackingState === '遮挡后搜索中' ? 'searching' : ''}}" style="left: {{markerLeft}}px; top: {{markerTop}}px; width: {{markerWidth}}px; height: {{markerHeight}}px;"><cover-view class="target-glow"></cover-view><cover-view class="target-label">{{trackingState === '遮挡后搜索中' ? '搜索目标…' : '目标车'}}</cover-view></cover-view>
+          </cover-view>
+          <cover-view wx:if="{{!ready || (!previewSettled && !nativeVideoError)}}" class="stage-badge">{{ready ? '正在定位预览画面…' : trackingText}}</cover-view>
+          <cover-view wx:if="{{nativeVideoError}}" class="stage-badge video-error-badge">{{nativeVideoError}}</cover-view>
+        </block>
+        <view wx:else class="selection-editor" catchtouchstart="onSelectionStart" catchtouchmove="onSelectionMove" catchtouchend="onSelectionEnd" catchtouchcancel="onSelectionCancel">
+          <image wx:if="{{selectionFramePath}}" class="selection-frame" src="{{selectionFramePath}}" mode="scaleToFill" draggable="{{false}}" show-menu-by-longpress="{{false}}" style="left: {{zoomPanX + (1 - zoomScale) * stageWidth / 2}}px; top: {{zoomPanY + (1 - zoomScale) * stageHeight / 2}}px; width: {{stageWidth * zoomScale}}px; height: {{stageHeight * zoomScale}}px;" bindload="onSelectionImageLoaded" binderror="onSelectionImageError" />
+          <view wx:if="{{selectionFrameReady && selectionWidth > 0}}" class="selection-box" style="left: {{selectionLeft}}px; top: {{selectionTop}}px; width: {{selectionWidth}}px; height: {{selectionHeight}}px;"></view>
+          <view wx:if="{{!selectionFrameReady}}" class="selection-loading">{{selectionFrameError || '正在生成选车静帧…'}}</view>
+          <view wx:else class="selection-hint">双指缩放 / 移动 · 单指拖框 · 松手确认</view>
+        </view>
+      </view>
+      <view class="video-controls"><button class="ui-button play-toggle" bindtap="togglePlayback" disabled="{{!ready || selecting || !nativeVideoReady || !previewSettled}}" size="mini" hover-class="button-hover">{{playing ? '暂停' : '播放'}}</button><text class="video-time">{{currentTimeText}} <text>/</text> {{durationText}}</text><button wx:if="{{selecting}}" class="ui-button choose-target" bindtap="cancelSelection" size="mini">返回回放</button><button wx:else class="ui-button choose-target" bindtap="beginSelection" disabled="{{!ready || !frameAvailable || playing}}" size="mini" hover-class="button-hover">{{hasTarget ? '重新选车' : '放大选车'}}</button></view>
+      <view wx:if="{{selecting}}" class="zoom-tools"><text class="zoom-gesture-hint">双指缩放/移动 · 单指拖框</text><button class="ui-button zoom-button" bindtap="zoomOut" disabled="{{!selectionFrameReady || zoomScale <= 1}}" size="mini">−</button><text class="zoom-level">{{zoomText}}</text><button class="ui-button zoom-button" bindtap="zoomIn" disabled="{{!selectionFrameReady || zoomScale >= 6}}" size="mini">＋</button><button class="ui-button zoom-reset" bindtap="resetZoom" disabled="{{!selectionFrameReady || zoomScale === 1}}" size="mini">还原</button></view>
+      <slider class="replay-timeline" min="0" max="{{duration || 1}}" step="0.1" value="{{currentTime}}" activeColor="#c2f279" backgroundColor="#344348" block-color="#d8f5a7" block-size="18" disabled="{{!ready || selecting}}" bindchange="seekDecode" />
+      <view class="replay-note">{{trackingText}}</view>
+      <view wx:if="{{decodeError}}" class="replay-error">
+        <text class="replay-error-title">解码器返回：{{decodeError}}</text>
+        <text class="replay-error-help">可尝试 MP4（H.264 视频编码），并更新微信后重试。若仍失败，请记录上方错误内容。</text>
+        <button class="ui-button quiet-button small-button" bindtap="retryDecoder" size="mini" hover-class="button-hover">重试解码</button>
+      </view>
+    </view>
+
+    <view class="panel replay-status-panel">
+      <view class="panel-title"><text>实时跟踪</text><text class="pill {{hasTarget ? 'healthy' : 'warn'}}">{{hasTarget ? '本地算法' : '尚未选择'}}</text></view>
+      <view class="status-grid"><view><text>当前状态</text><text class="status-value">{{trackingState}}</text></view><view><text>处理方式</text><text class="status-value">逐帧 RGBA</text></view><view><text>遮挡策略</text><text class="status-value">预测 + 扩大搜索</text></view><view><text>目标标注</text><text class="status-value">实时绘制</text></view></view>
+      <view class="tracking-disclaimer">首版使用本地外观模板、运动预测和多尺度搜索。遮挡期间会降低置信度并寻找恢复；长时间失锁会停止标注，不会把旧位置伪装成结果。</view>
+      <view class="track-actions"><button class="ui-button primary-button track-play-button" bindtap="togglePlayback" disabled="{{!hasTarget || selecting || !nativeVideoReady || !previewSettled}}" size="mini" hover-class="button-hover">{{playing ? '暂停追踪' : '开始追踪'}}</button><button class="ui-button quiet-button small-button" bindtap="restart" disabled="{{!ready || selecting}}" size="mini" hover-class="button-hover">重置目标</button></view>
+    </view>
+  </block>
+  <canvas wx:if="{{captureFrame}}" type="2d" id="frame-capture" class="frame-capture" />
+</view>

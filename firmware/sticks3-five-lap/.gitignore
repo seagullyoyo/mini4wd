@@ -1,0 +1,6 @@
+.venv/
+.pio/
+.pio-core/
+releases/**/*.bin
+releases/**/*.elf
+__pycache__/

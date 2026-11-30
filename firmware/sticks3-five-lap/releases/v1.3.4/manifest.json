@@ -1,0 +1,26 @@
+{
+  "version": "1.3.4",
+  "board": "M5Stack StickS3",
+  "files": {
+    "firmware.bin": {
+      "sha256": "972a3d36f713f4b59e7b811b6e3d4617cbc5fd31275019c55d9fbf8a0814de33",
+      "bytes": 1494736,
+      "offset": "0x10000"
+    },
+    "bootloader.bin": {
+      "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343",
+      "bytes": 15104,
+      "offset": "0x0000"
+    },
+    "partitions.bin": {
+      "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c",
+      "bytes": 3072,
+      "offset": "0x8000"
+    },
+    "boot_app0.bin": {
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0",
+      "bytes": 8192,
+      "offset": "0xe000"
+    }
+  }
+}

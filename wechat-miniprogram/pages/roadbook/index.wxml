@@ -1,0 +1,110 @@
+<view class="app-page roadbook-page">
+  <view wx:if="{{!project}}" class="upload-card">
+    <view class="upload-glyph">↥</view>
+    <view class="upload-title">选择一张赛道图</view>
+    <view class="upload-copy">聚焦跑道本身与难点标注，忽略排版、水印和装饰内容。</view>
+    <button class="ui-button primary-button upload-button" bindtap="chooseImage" size="mini" hover-class="button-hover">从相册选择</button>
+    <view class="privacy-note">分析时图片会发送到已配置的 AI 服务；本地草稿按当前用户保存在设备内。</view>
+  </view>
+
+  <view wx:if="{{project}}" class="roadbook-project">
+    <view class="project-top">
+      <view class="project-name">{{project.name}}</view>
+      <view class="project-actions">
+        <button class="ui-button quiet-button small-button" bindtap="chooseImage" size="mini" hover-class="button-hover">换图</button>
+        <button class="ui-button primary-button small-button" bindtap="analyze" disabled="{{busy || !apiReady}}" size="mini" hover-class="button-hover">{{busy ? '识别中…' : (project.analysis ? '重新分析' : '识别赛道')}}</button>
+      </view>
+    </view>
+    <view class="api-note {{apiReady ? 'ready' : ''}}">{{apiStatus}}</view>
+    <view class="image-stage">
+      <image class="track-image" src="{{project.imagePath}}" mode="widthFix" show-menu-by-longpress="{{false}}" bindload="onTrackImageLoad" />
+      <canvas type="2d" id="roadbook-route-canvas" class="roadbook-route-canvas" />
+      <view wx:if="{{startMarkerStyle}}" class="endpoint-marker start-marker" style="{{startMarkerStyle}}">S</view>
+      <view wx:if="{{finishMarkerStyle}}" class="endpoint-marker finish-marker" style="{{finishMarkerStyle}}">F</view>
+      <view wx:for="{{overlaySegments}}" wx:key="id" class="track-marker {{item.isLow ? 'uncertain' : ''}}" style="left: {{item.left}}; top: {{item.top}};" data-id="{{item.id}}" bindtap="focusSegment">{{item.order}}</view>
+    </view>
+    <view class="image-caption">S 起点　·　F 终点　·　琥珀虚线表示低置信度</view>
+    <view class="project-note">
+      <text class="field-label">赛道补充说明（选填）</text>
+      <textarea class="field-textarea" value="{{note}}" maxlength="1200" placeholder="填写方向、难点等补充信息，例如：图上箭头为实际行驶方向" placeholder-class="field-placeholder" bindinput="onNoteInput" />
+    </view>
+
+    <view wx:if="{{project.analysis}}" class="analysis-report">
+      <view class="report-header"><view><view class="report-title">赛道分析</view></view><text class="pill {{confidenceClass}}">识别 {{confidenceText}}</text></view>
+      <view class="direction-card">
+        <view><text class="direction-label">START</text><text class="direction-evidence">{{project.analysis.start.evidence || '起点依据待确认'}}</text></view>
+        <text class="direction-arrow">→</text>
+        <view><text class="direction-label">FINISH</text><text class="direction-evidence">{{project.analysis.finish.evidence || '终点依据待确认'}}</text></view>
+        <view class="lane-order"><text>道序</text><text>{{laneOrderText}}</text></view>
+        <view class="lane-order"><text>方向</text><text>{{project.analysis.directionEvidence}}</text></view>
+      </view>
+      <view class="overview-copy">{{project.analysis.overview}}</view>
+
+      <view class="stats-grid">
+        <view wx:for="{{stats}}" wx:key="label" class="stat-box"><text class="stat-label">{{item.label}}</text><text class="stat-value">{{item.value}}</text><text class="stat-detail">{{item.detail}}</text></view>
+      </view>
+
+      <view class="report-section">
+        <view class="report-section-title">最危险路段 <text>TOP 1–3</text></view>
+        <view wx:for="{{dangerSegments}}" wx:key="id" class="finding-row"><text class="finding-id">{{item.id}}</text><text class="finding-label">{{item.label}}　{{item.note}}</text></view>
+        <view wx:if="{{!dangerSegments.length}}" class="list-empty">暂无明确高风险段</view>
+      </view>
+      <view class="report-section">
+        <view class="report-section-title">插弯关注区域 <text>{{project.analysis.cutInSegmentIds.length}} 处</text></view>
+        <view wx:for="{{cutSegments}}" wx:key="id" class="finding-row"><text class="finding-id">{{item.id}}</text><text class="finding-label">{{item.label}}　{{item.note}}</text></view>
+        <view wx:if="{{!cutSegments.length}}" class="list-empty">暂无明显插弯关注区域</view>
+      </view>
+      <view class="report-section">
+        <view class="report-section-title">低置信度区域 <text>{{uncertainSegments.length}} 处</text></view>
+        <view wx:for="{{uncertainSegments}}" wx:key="id" class="finding-row uncertain"><text class="finding-id">{{item.id}}</text><text class="finding-label">{{item.label}}　{{item.uncertaintyReason}}</text></view>
+        <view wx:if="{{!uncertainSegments.length}}" class="list-empty">赛道结构识别置信度良好</view>
+      </view>
+
+      <view class="report-section segment-section">
+        <view class="report-section-title">识别分段 <text>可校正名称与类型</text></view>
+        <view wx:for="{{project.analysis.segments}}" wx:key="id" class="segment-editor">
+          <view class="segment-index">{{index + 1}}</view>
+          <view class="segment-fields">
+            <text class="field-label">路段名称 · 可编辑</text>
+            <input class="field-input segment-name" value="{{item.label}}" placeholder="输入路段名称" placeholder-class="field-placeholder" data-id="{{item.id}}" bindblur="editSegmentName" />
+            <text class="field-label segment-type-label">路段类型 · 可选择</text>
+            <picker range="{{segmentTypes}}" range-key="label" value="{{item.typeIndex}}" data-id="{{item.id}}" bindchange="editSegmentType"><view class="field-select segment-type">{{item.typeLabel}}　⌄</view></picker>
+            <text class="segment-confidence {{item.confidence < 0.65 ? 'low' : ''}}">识别置信度 {{item.confidenceText}}%</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="route-heading"><view class="report-title">路线方案</view></view>
+      <view class="route-switch">
+        <button class="ui-button route-tab {{routeView === 'defensive' ? 'defensive-active' : ''}}" data-view="defensive" bindtap="switchRoute" size="mini" hover-class="button-hover">防守路线</button>
+        <button class="ui-button route-tab {{routeView === 'aggressive' ? 'aggressive-active' : ''}}" data-view="aggressive" bindtap="switchRoute" size="mini" hover-class="button-hover">进攻路线</button>
+      </view>
+      <view class="route-card {{routeView}}">
+        <view class="route-risk">风险：{{currentRoute.riskText}}</view>
+        <view class="route-summary">{{currentRoute.summary}}</view>
+        <view wx:for="{{currentRoute.segments}}" wx:key="segmentId" class="route-segment">
+          <text class="route-lane">{{item.lane}} 道</text>
+          <text class="route-action">{{item.actionText}}</text>
+          <view class="route-copy"><text class="route-title">{{item.segmentLabel}}</text><text>{{item.reason}}</text></view>
+        </view>
+        <view wx:if="{{!currentRoute.segments.length}}" class="list-empty">暂无逐段路线建议</view>
+      </view>
+      <view class="route-disclaimer">路线为基于图片的行驶示意，请结合现场赛道与实车状态确认。</view>
+    </view>
+
+    <view wx:elif="{{busy}}" class="analysis-placeholder"><view class="spinner"></view><text>正在识别跑道结构与难点…</text><text class="placeholder-detail">图片会发送到已配置的分析服务</text></view>
+    <view wx:elif="{{!apiReady}}" class="analysis-placeholder"><text>AI 接口尚未配置</text><text class="placeholder-detail">管理员需在 utils/config.js 设置 HTTPS API 域名，并在微信公众平台添加 request 合法域名。</text></view>
+    <view wx:else class="analysis-placeholder"><text>图片已载入，等待分析</text><text class="placeholder-detail">检查图片完整、清晰后点击“识别赛道”。</text></view>
+    <view class="save-row"><button class="ui-button quiet-button" bindtap="saveProject" size="mini" hover-class="button-hover">{{project.analysis ? '保存路书' : '保存草稿'}}</button><button wx:if="{{project.analysis}}" class="ui-button quiet-button" bindtap="exportReport" size="mini" hover-class="button-hover">复制分析 JSON</button></view>
+  </view>
+
+  <view class="library-heading"><view class="report-title">已保存路书</view></view>
+  <view wx:if="{{savedProjects.length}}" class="library-list">
+    <view wx:for="{{savedProjects}}" wx:key="id" class="library-card" data-id="{{item.id}}" bindtap="openSaved">
+      <image src="{{item.imagePath}}" mode="aspectFill" />
+      <view class="library-copy"><text class="library-name">{{item.name}}</text><text>{{item.analysis ? item.analysis.segments.length + ' 个识别分段' : '尚未分析'}} · {{item.dateText}}</text></view>
+      <button class="ui-button delete-saved" data-id="{{item.id}}" catchtap="deleteSaved" size="mini" hover-class="button-hover">×</button>
+    </view>
+  </view>
+  <view wx:else class="library-empty">保存的路书会显示在这里，仅当前用户可见。</view>
+</view>

@@ -1,0 +1,60 @@
+<view class="app-page pace-page">
+  <view class="pace-tool-tabs"><button size="mini" class="ui-button tool-tab {{toolView === 'calculator' ? 'active' : ''}}" hover-class="button-hover" data-tool="calculator" bindtap="switchTool">轮速计算</button><button size="mini" class="ui-button tool-tab {{toolView === 'diagnostics' ? 'active' : ''}}" hover-class="button-hover" data-tool="diagnostics" bindtap="switchTool"><text>传动诊断</text><text class="tab-soon">预留</text></button></view>
+  <block wx:if="{{toolView === 'calculator'}}">
+
+  <view class="panel drive-panel">
+    <view class="panel-title"><text>传动结构</text><text class="muted">实际齿比预设</text></view>
+    <view class="drive-switch">
+      <button size="mini" hover-class="button-hover" class="ui-button drive-card {{driveType === 'midship' ? 'selected' : ''}}" data-type="midship" bindtap="selectDrive"><text class="drive-name">中置双轴</text><text class="drive-sub">MS / MA / ME</text></button>
+      <button size="mini" hover-class="button-hover" class="ui-button drive-card {{driveType === 'single' ? 'selected' : ''}}" data-type="single" bindtap="selectDrive"><text class="drive-name">单轴传动</text><text class="drive-sub">前置 / 后置轴车</text></button>
+    </view>
+  </view>
+
+  <view class="panel calculator-panel">
+    <view class="pace-field">
+      <view class="input-heading"><text class="field-label">马达转速</text><text class="input-hint">手动输入或选常用值</text></view>
+      <view class="number-input-shell"><input class="pace-number-input" type="digit" value="{{rpm}}" maxlength="8" placeholder="例如 30000" placeholder-class="field-placeholder" bindinput="onNumberInput" data-field="rpm" /><text class="input-unit">RPM</text></view>
+      <view class="preset-row rpm-presets"><view wx:for="{{rpmPresets}}" wx:key="*this" class="preset-slot"><button size="mini" hover-class="button-hover" class="ui-button preset-button {{rpm === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="selectRpm">{{item}}</button></view></view>
+    </view>
+    <view class="pace-field">
+      <view class="input-heading"><text class="field-label">齿轮组合</text><text class="input-hint">按颜色选择</text></view>
+      <picker range="{{gearOptions}}" range-key="label" value="{{gearIndex}}" bindchange="onGearChange"><view class="gear-select"><text class="gear-select-label">{{gearLabel}}</text><text class="select-chevron">⌄</text></view></picker>
+      <view class="gear-note">{{gearNote}}</view>
+    </view>
+    <view class="pace-field last-field">
+      <view class="input-heading"><text class="field-label">轮胎直径</text><text class="input-hint">实测直径</text></view>
+      <view class="number-input-shell"><input class="pace-number-input" type="digit" value="{{diameter}}" maxlength="8" placeholder="例如 22.8" placeholder-class="field-placeholder" bindinput="onNumberInput" data-field="diameter" /><text class="input-unit">mm</text></view>
+      <view class="preset-row diameter-presets"><view wx:for="{{diameterPresets}}" wx:key="*this" class="preset-slot"><button size="mini" hover-class="button-hover" class="ui-button preset-button {{diameter === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="selectDiameter">{{item}} mm</button></view></view>
+    </view>
+  </view>
+
+  <view class="result-hero">
+    <view class="result-kicker">理论行驶速度</view>
+    <view class="result-number"><text class="speed-value">{{speedText}}</text><text class="speed-unit">km/h</text></view>
+    <view class="result-caption">不计传动损耗、轮胎形变与打滑</view>
+    <view class="result-row"><view class="result-small"><text class="result-label">车轮转速</text><text class="result-value">{{wheelRpmText}} <text class="result-unit">RPM</text></text></view><view class="result-small"><text class="result-label">每分钟行驶</text><text class="result-value">{{distanceText}} <text class="result-unit">m</text></text></view></view>
+  </view>
+  <view class="equation-panel"><text class="equation-label">计算方式</text><text class="equation">RPM ÷ 齿比 × π × 轮径(mm) × 60 ÷ 1,000,000</text><text class="equation-foot">结果单位 km/h · 使用实际齿比计算</text></view>
+
+  <view class="reference-heading"><view class="reference-title">常用轮速速查</view><view class="reference-hint">单位 km/h · 点选数值回填上方计算器</view></view>
+  <view wx:for="{{referenceTables}}" wx:for-item="gear" wx:key="ratio" class="reference-card">
+    <view class="reference-card-title"><text class="reference-gear">{{gear.label}}</text><text class="actual-ratio">实际 {{gear.ratio}} : 1</text></view>
+    <view class="reference-header"><view class="reference-col">RPM</view><view class="reference-col">22.5 mm</view><view class="reference-col">22.8 mm</view><view class="reference-col">23.0 mm</view></view>
+    <view wx:for="{{gear.rows}}" wx:for-item="row" wx:key="rpm" class="reference-row">
+      <view class="reference-col rpm-cell">{{row.rpm}}</view>
+      <view wx:for="{{row.values}}" wx:for-item="cell" wx:key="key" class="reference-col"><button size="mini" hover-class="button-hover" class="ui-button reference-cell {{selectedReference === cell.key ? 'is-selected' : ''}}" data-ratio="{{gear.ratio}}" data-rpm="{{row.rpmValue}}" data-diameter="{{cell.diameter}}" bindtap="useReference">{{cell.speed}}</button></view>
+    </view>
+  </view>
+  </block>
+  <view wx:else class="diagnostics-panel">
+    <view class="panel diagnostic-intro"><view class="panel-title"><text>听声音，检查传动</text><text class="pill warn">预留功能</text></view><view class="module-description">计划采集车台运转声音，辅助评估传动质量，标记疑似异响和建议检查的位置。</view></view>
+    <view class="recorder-panel">
+      <view class="record-status"><view class="record-status-dot"></view><text>录音能力尚未开放</text></view>
+      <view class="waveform-placeholder"><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view></view>
+      <button size="mini" class="ui-button record-button" disabled="{{true}}" aria-label="长按收声录音，功能即将开放"><view class="microphone-icon"><view class="mic-capsule"></view><view class="mic-cradle"></view><view class="mic-stem"></view><view class="mic-base"></view></view><text class="record-button-title">长按收声录音</text><text class="record-button-caption">松开结束 · 即将开放</text></button>
+      <view class="record-footnote">当前入口不采集音频；接入录音与分析服务后开放。</view>
+    </view>
+    <view class="panel"><view class="panel-title">计划识别的异常类型</view><view class="diagnostic-type"><text class="type-index">01</text><text>马达缺油</text></view><view class="diagnostic-type"><text class="type-index">02</text><text>马达同心度异常</text></view><view class="diagnostic-type"><text class="type-index">03</text><text>蛋糕齿与紫齿摩擦异常</text></view><view class="diagnostic-type"><text class="type-index">04</text><text>蛋糕齿与底盘摩擦异常</text></view><view class="diagnostic-type"><text class="type-index">05</text><text>蛋糕齿与传动齿啮合声音异常</text></view></view>
+    <view class="panel"><view class="panel-title">计划输出</view><view class="module-description">传动质量评分、疑似异响片段、异常类型与置信度，以及按部位整理的检查建议。</view><view class="record-footnote">分析结果将作为排查线索；录音不足以判断时会提示复测，不直接判定故障。</view></view>
+  </view>
+</view>

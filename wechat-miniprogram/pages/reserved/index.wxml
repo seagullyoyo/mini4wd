@@ -1,0 +1,21 @@
+<view class="app-page reserved-page">
+  <view class="reserved-intro">正在规划中的工具会集中放在这里，点击模块名称查看说明。</view>
+
+  <view class="drawer-module {{openModule === 'roadbook' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="roadbook" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">赛道路书</text><text class="drawer-summary">根据跑道图生成3D图形，并解析配速区间和最优走线方案</text></view><text class="drawer-chevron">{{openModule === 'roadbook' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'roadbook'}}" class="drawer-content">
+      <view class="drawer-section"><text class="drawer-label">功能说明</text><text>上传赛道图后，分析左右弯、U 形弯、起跳、危险路段和可能插弯区域，并生成两套路线建议。</text></view>
+      <view class="drawer-section"><text class="drawer-label">分析规则</text><text>以彩色起点线判断道次与方向，优先关注赛道本身和图中难点名称，忽略排版、水印和装饰。</text></view>
+      <button class="ui-button primary-button drawer-action" bindtap="openRoadbook" size="mini" hover-class="button-hover">打开赛道路书</button>
+    </view>
+  </view>
+
+  <view class="drawer-module {{openModule === 'video' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="video" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">录像分析</text><text class="drawer-summary">精彩回放追踪目标车，并逐步扩展配速与姿态分析</text></view><text class="drawer-chevron">{{openModule === 'video' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'video'}}" class="drawer-content">
+      <view class="drawer-section"><text class="drawer-label">精彩回放 · 本地自动追踪</text><text>选择比赛录像后，在当前画面拖动框选目标车一次；小程序逐帧分析外观和运动，在遮挡或画面抖动后扩大范围搜索恢复，并实时叠加追踪框与光晕。</text></view>
+      <view class="drawer-section"><text class="drawer-label">后续规划</text><text>评估本地自动追踪能力，再扩展分区配速、姿态分析与视频导出。</text></view>
+      <button class="ui-button primary-button drawer-action" bindtap="openVideoAnalysis" size="mini" hover-class="button-hover">打开精彩回放</button>
+    </view>
+  </view>
+</view>

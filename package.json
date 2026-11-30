@@ -1,0 +1,13 @@
+{
+  "name": "mini4wd-kit",
+  "private": true,
+  "scripts": {
+    "build:roadbook-knowledge": "node scripts/build-roadbook-knowledge.mjs",
+    "dev": "npm run build:roadbook-knowledge && wrangler dev",
+    "deploy": "npm run build:roadbook-knowledge && wrangler deploy",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}

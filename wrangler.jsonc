@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mini4wd-kit-roadbook-20261010-e41c9a",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-10",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  },
+  "ratelimits": [
+    {
+      "name": "ROADBOOK_IP_LIMITER",
+      "namespace_id": "9461783021",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    },
+    {
+      "name": "ROADBOOK_REGION_LIMITER",
+      "namespace_id": "9461783022",
+      "simple": {
+        "limit": 24,
+        "period": 60
+      }
+    }
+  ]
+}

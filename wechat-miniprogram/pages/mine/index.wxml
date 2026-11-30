@@ -1,0 +1,44 @@
+<view class="app-page mine-page">
+  <view class="page-title">我的工具包</view>
+  <view class="page-subtitle">本地用户用于区分这台设备上的档案，当前版本不需要注册登录。</view>
+
+  <view class="profile-card">
+    <view class="profile-mark">M</view>
+    <view class="profile-copy"><text class="profile-caption">当前本地用户</text><text class="profile-name">{{currentUser.name}}</text><text class="profile-meta">{{motorCount}} 颗马达　·　{{roadbookCount}} 份路书</text></view>
+    <text class="profile-status">LOCAL</text>
+  </view>
+
+  <view class="panel user-panel">
+    <view class="panel-title"><text>本机用户</text><button class="ui-button small-button" bindtap="addUser" size="mini" hover-class="button-hover">＋ 新增</button></view>
+    <view wx:for="{{users}}" wx:key="id" class="user-row {{item.active ? 'is-active' : ''}}" data-id="{{item.id}}" bindtap="switchUser">
+      <view class="user-avatar">{{item.initial}}</view>
+      <view class="user-row-copy"><text class="user-name">{{item.name}}</text><text>{{item.active ? '当前使用' : (item.restoredBackupId ? '从备份恢复' : '仅此设备可见')}}</text></view>
+      <text wx:if="{{item.active}}" class="active-check">✓</text>
+      <text wx:else class="user-chevron">›</text>
+    </view>
+  </view>
+
+  <view class="panel">
+    <view class="panel-title"><text>档案备份与恢复</text><text class="muted">文件备份</text></view>
+    <view class="backup-copy">包含本机所有用户的马达档案、测速历史、养护状态和自定义属性。清理小程序数据前，请先导出并保存备份文件。</view>
+    <view class="backup-status {{backupChanged ? 'backup-pending' : ''}}">{{backupStatus}}</view>
+    <view class="backup-actions">
+      <button class="ui-button primary-button" bindtap="exportMotorFile" disabled="{{backupBusy}}" loading="{{backupBusy}}" size="mini" hover-class="button-hover">导出备份文件</button>
+      <button class="ui-button quiet-button" bindtap="importMotors" disabled="{{backupBusy}}" size="mini" hover-class="button-hover">从文件恢复</button>
+    </view>
+    <view class="backup-text-actions">
+      <button class="ui-button quiet-button" bindtap="exportMotors" disabled="{{backupBusy}}" size="mini">复制备份文本</button>
+      <button class="ui-button quiet-button" bindtap="restoreClipboard" disabled="{{backupBusy}}" size="mini">粘贴备份恢复</button>
+    </view>
+    <view class="backup-hint">恢复会创建独立的本机用户档案，保留原编号，不覆盖已有资料。旧版马达 JSON 也可恢复；本备份不含路书和比赛记录。</view>
+  </view>
+
+  <view class="panel future-panel">
+    <view class="panel-title"><text>工具模块</text><text class="muted">ROADMAP</text></view>
+    <view class="module-row"><view class="module-index">02</view><view class="module-copy"><text class="module-name">配速辅助</text><text>理论轮速计算已可使用</text></view><text class="module-state ready">已上线</text></view>
+    <view class="module-row"><view class="module-index">03</view><view class="module-copy"><text class="module-name">赛道路书</text><text>图片分析需配置服务域名</text></view><text class="module-state">可配置</text></view>
+    <view class="module-row" bindtap="showSlowMotion"><view class="module-index">04</view><view class="module-copy"><text class="module-name">精彩回放</text><text>放大框选目标车，追踪回看</text></view><text class="module-state">试用中</text></view>
+  </view>
+
+  <view class="mine-disclaimer">当前没有自动云备份。仅保存到小程序内或复制到剪贴板，不能防止清理数据后丢失。请将文件保存到微信收藏；清理全部微信数据前，再下载一份到电脑或其他外部存储。恢复时将 JSON 文件发到聊天，再点“从文件恢复”。</view>
+</view>

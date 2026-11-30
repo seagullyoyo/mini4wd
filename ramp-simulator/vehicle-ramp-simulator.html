@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7f6"><title>蛙腿 · 坡道接触模拟</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7f6;--ink:#20383f;--muted:#6b8187;--line:#dbe4e3;--blue:#246e92;--green:#138361;--orange:#ba7330}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #3f8aa8;outline-offset:3px}button{border:1px solid #c7d6d6;background:#fff;border-radius:7px;padding:8px 13px}button:hover{background:#edf4f5}.app{max-width:1550px;margin:auto;padding:25px 28px 30px}.header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)}h1{font-size:25px;font-weight:650;letter-spacing:.02em;margin:3px 0}.eyebrow{color:var(--blue);font-size:11px;letter-spacing:.09em;font-weight:600}.header-note{font-size:12px;color:var(--muted)}.reset{background:transparent;border-color:transparent;font-size:12px}.workspace{display:grid;grid-template-columns:310px minmax(0,1fr);gap:28px;padding-top:22px}.settings{min-width:0}fieldset{margin:0 0 18px;padding:0 0 17px;border:none;border-bottom:1px solid var(--line)}legend{padding:0;margin-bottom:10px;font-size:13px;font-weight:650}.ramp-options{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.ramp-option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:1px solid #dce5e4;border-radius:6px;font-size:11px;cursor:pointer}.ramp-option input{margin:0;accent-color:var(--blue);width:14px;height:14px}.ramp-option:has(input:checked){background:#e5eff3;border-color:#8aafbF;color:#1e5b76}.ramp-option small{color:var(--muted);font-size:9px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.wheel-input{display:flex;align-items:center;gap:9px}.wheel-input input{width:92px}.unit,.hint{color:var(--muted);font-size:11px}input[type=number],select{min-height:35px;padding:5px 7px;border:1px solid #c9d6d8;border-radius:5px;background:#fff;min-width:0}input[type=number]{width:100%;font-variant-numeric:tabular-nums}.geometry{margin-top:10px}.geometry summary{font-size:11px;color:var(--muted);cursor:pointer}.geometry-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.geometry-fields label{display:grid;gap:4px;font-size:11px;color:var(--muted)}.geometry p{margin:8px 0 0;color:var(--muted);font-size:11px}.frog-settings{display:grid;gap:8px}.frog-panel{padding:10px;border:1px solid #dbe5e5;border-radius:7px;background:#fff}.frog-panel.disabled{background:#f2f5f4}.frog-panel.disabled .frog-fields{opacity:.55}.frog-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}.toggle{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}.toggle input{width:16px;height:16px;accent-color:var(--blue);margin:0}.frog-note{font-size:10px;color:var(--muted)}.frog-fields{display:grid;grid-template-columns:1fr 1fr;gap:7px 9px}.frog-fields label{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:11px;color:var(--muted);min-width:0}.frog-fields input,.frog-fields select{grid-column:1/-1;width:100%;font-size:13px;min-height:33px}.frog-fields .axle-dist,.frog-fields .size{grid-column:1/-1}.frog-fields:has(.custom:not([hidden])) .size{grid-column:auto}[hidden]{display:none!important}.help{font-size:11px;line-height:1.7;color:var(--muted);margin:9px 0 0}.main{min-width:0}.sticky{position:sticky;top:20px}.plot-top{display:flex;justify-content:space-between;align-items:start;gap:15px;margin-bottom:12px}.plot-top h2{font-size:14px;margin:0 0 3px;font-weight:650}.legend{display:flex;flex-wrap:wrap;justify-content:end;gap:12px;font-size:11px;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.green{background:var(--green)}.dot.orange{background:var(--orange)}.dot.blue{background:var(--blue)}.figure{margin:0;background:#fff;border:1px solid #e1e8e7;border-radius:8px;overflow:hidden}.figure-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e8eeed;padding:10px 16px;font-size:11px;color:var(--muted)}.figure-strip b{color:#2d4a54;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.position{margin:15px 0 17px}.position-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:12px}.position-head label{font-weight:600}.position-head output{font-variant-numeric:tabular-nums;color:var(--blue)}.position-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:15px}.position-row input{width:100%;accent-color:var(--blue);cursor:ew-resize;margin:0}.position-row button{font-size:12px;min-width:93px}.range-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:3px}.summary{font-size:14px;font-weight:600;line-height:1.6;margin:0 0 10px}.contacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.contact-item{min-width:0;border-left:2px solid #c9d7db;background:#edf2f1;padding:8px 10px;display:grid;gap:3px}.contact-item span{font-size:11px;color:#647b83}.contact-item strong{font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}.contact-item.on{border-color:var(--green);background:#e8f3ed}.contact-item.on strong{color:#107456}.contact-item.off{border-color:var(--orange);background:#f8efe5}.contact-item.off strong{color:#a76529}.footnote{font-size:11px;line-height:1.7;color:var(--muted);margin:12px 0 0}.flat-note{border-left:2px solid #d4a56b;padding-left:9px;color:#8b6436}.validation{padding:9px 11px;background:#fff0eb;color:#a3432c;border-radius:5px;margin-bottom:12px;font-size:12px}.assumptions{font-size:11px;color:var(--muted);margin-top:12px}.assumptions summary{cursor:pointer}.assumptions p{margin:7px 0}.export{background:transparent;font-size:11px;border:0;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}.bottom-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+@media(max-width:1050px){.workspace{grid-template-columns:275px minmax(0,1fr);gap:20px}.app{padding:20px}.contacts{grid-template-columns:repeat(2,minmax(0,1fr))}.figure-strip{flex-wrap:wrap}}
+@media(max-width:780px){.app{padding:16px}.workspace{display:flex;flex-direction:column;gap:18px;padding-top:17px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.settings fieldset:last-of-type{grid-column:1/-1}.settings .frog-settings{grid-template-columns:repeat(3,minmax(0,1fr))}.frog-fields{grid-template-columns:1fr}.frog-fields .size{grid-column:auto}.frog-head{align-items:start;flex-direction:column;gap:3px}.sticky{position:static}.contacts{grid-template-columns:repeat(3,minmax(0,1fr))}.header-note{display:none}.frog-panel{padding:8px}.settings fieldset{margin-bottom:8px}.plot-top{margin-bottom:8px}}
+@media(max-width:480px){.app{padding:13px}.header{gap:6px}h1{font-size:21px}.eyebrow{font-size:10px}.settings{display:block}.settings .frog-settings{display:grid;grid-template-columns:1fr}.frog-head{align-items:center;flex-direction:row}.frog-fields{grid-template-columns:1fr 1fr 1fr;gap:7px}.frog-fields input,.frog-fields select{font-size:16px;padding:5px;width:100%;height:37px}.frog-fields:has(.custom:not([hidden])){grid-template-columns:1fr 1fr}.frog-fields .size{grid-column:auto}.ramp-option{min-height:58px}.frog-panel{padding:9px}.plot-top{flex-direction:column;gap:6px}.legend{justify-content:start}.contacts{grid-template-columns:repeat(2,minmax(0,1fr))}.figure-strip{padding:8px 10px}.position-row{gap:8px}.figure{border-radius:5px}.reset{padding:7px;font-size:11px}.summary{font-size:13px}button{min-height:39px}input[type=number],select{font-size:16px}.geometry-fields{grid-template-columns:1fr 1fr}.geometry-fields input{height:39px}}
+.curvature-controls{display:grid;grid-template-columns:35px minmax(0,1fr) 35px;gap:6px;margin:7px 0}.curvature-controls button{padding:5px;font-size:18px}.curvature-controls input{text-align:center;font-variant-numeric:tabular-nums}.curvature-slider{width:100%;accent-color:var(--blue);margin:5px 0}.curvature-shortcuts{display:flex;justify-content:space-between;gap:7px}.curvature-shortcuts button{font-size:11px;padding:5px 8px;background:transparent}.brake-settings{display:grid;gap:9px}.brake-panel{padding:10px;border:1px solid #ddd7e2;border-radius:7px;background:#fff}.brake-intro{margin-top:0;margin-bottom:10px}.brake-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 9px}.brake-grid label{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:11px;color:var(--muted);min-width:0}.brake-grid input,.brake-grid select{grid-column:1/-1;width:100%;font-size:13px;min-height:33px}.brake-profile{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.brake-profile svg{width:110px;height:35px;flex-shrink:0}.brake-profile span,.brake-coordinate{font-size:10px;color:#807387}.brake-coordinate{margin:8px 0 0;font-variant-numeric:tabular-nums}.dot.pink{background:#b83e7c}.dot.foam{background:#61516c}
+@media(max-width:780px){.settings fieldset:nth-of-type(3),.settings .brake-section{grid-column:1/-1}.brake-settings{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.brake-settings{grid-template-columns:1fr}.brake-grid input,.brake-grid select{font-size:16px;height:39px}.curvature-controls{grid-template-columns:40px minmax(0,1fr) 40px}}
+.frog-panel.carrier.disabled .frog-fields{opacity:1}.frog-panel.carrier.disabled .size,.frog-panel.carrier.disabled .custom{opacity:.55}
+.mount-settings{display:grid;gap:8px}.mount-panel{padding:10px;border:1px solid #e1d4dd;border-radius:7px;background:#fff}.mount-panel strong{font-size:13px}.mount-panel input{font-size:13px}
+@media(max-width:780px){.settings .mount-section,.settings .frog-section{grid-column:1/-1}.mount-settings{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.mount-settings{grid-template-columns:1fr}.mount-panel input{font-size:16px}}
+.header-actions{display:flex;align-items:center;gap:8px}
+.compare-toggle{font-size:12px;border-color:#b8cfd4;color:var(--blue);background:#f0f7f9}
+.compare-toggle[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.compare-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:10px;padding:9px 12px;background:#eef4f5;border:1px solid #d5e2e4;border-radius:8px;font-size:12px}
+.compare-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.compare-label{font-size:11px;color:var(--muted);font-weight:600}
+.seg-group{display:inline-flex;background:#dce6e8;padding:2px;border-radius:6px;gap:2px}
+.seg-btn{border:0;background:transparent;padding:4px 10px;border-radius:5px;font-size:12px;color:#4f666c;display:inline-flex;align-items:center;gap:5px}
+.seg-btn:hover{background:rgba(255,255,255,.55)}
+.seg-btn.is-active{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,40,46,.1)}
+.slot-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.slot-dot.a{background:var(--blue)}.slot-dot.b{background:#8b4ca8}
+.compare-mini-btn{padding:4px 9px;font-size:11px;border-radius:5px}
+.compare-diff{margin:0 0 10px;font-size:11px;color:#4a636a;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.diff-chip{background:#fff;border:1px solid #d4e0e2;border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.figure-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.figure-grid.is-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.figure-grid.is-split .figure{display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.figure-grid.is-split .figure.is-active-slot{border-color:var(--blue);box-shadow:0 0 0 2px rgba(36,110,146,.14)}
+.figure-grid.is-split .figure[data-slot="B"].is-active-slot{border-color:#8b4ca8;box-shadow:0 0 0 2px rgba(139,76,168,.16)}
+.figure-slot-head{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:7px 12px;border-bottom:1px solid #e8eeed;background:#fafcfb;font-size:12px}
+.figure-slot-head strong{display:inline-flex;align-items:center;gap:6px}
+.figure-slot-tag{font-size:10px;color:var(--muted);padding:2px 7px;border-radius:999px;background:#edf3f4;min-width:60px;text-align:center}
+.figure.is-active-slot .figure-slot-tag{background:#e2eff4;color:var(--blue);font-weight:600}
+.figure[data-slot="B"].is-active-slot .figure-slot-tag{background:#f1e8f6;color:#7d4399}
+.figure-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #e8eeed;padding:9px 12px;font-size:11px;color:var(--muted);background:#fcfdfd}
+.metric-cell{display:grid;gap:2px;min-width:0}
+.metric-cell span{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric-cell b{color:#2d4a54;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-data{display:flex;flex-direction:column;flex:1;border-top:1px solid #e8eeed;padding:10px 12px 12px;background:#fff;gap:8px}
+.slot-summary{margin:0;min-height:40px;display:flex;align-items:center;font-size:12px;font-weight:600;line-height:1.45;color:var(--ink)}
+.slot-parts{display:grid;gap:4px}
+.slot-part-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding:4px 8px;border-left:2px solid #c9d7db;background:#f3f6f6;border-radius:0 4px 4px 0;font-size:11px}
+.slot-part-row span{color:#5e747c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-part-row strong{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot-part-row.on{border-left-color:var(--green);background:#e9f4ee}
+.slot-part-row.on strong{color:#107456}
+.slot-part-row.off{border-left-color:var(--orange);background:#f9f0e6}
+.slot-part-row.off strong{color:#a76529}
+.slot-part-row.muted{border-left-color:#dce4e6;background:#f7f9f9}
+.slot-part-row.muted strong{color:#8fa1a7;font-weight:500}
+.slot-part-row.is-diff{box-shadow:inset 0 0 0 1px rgba(186,115,48,.35)}
+.frog-fields input[readonly]{background:#f2f5f4;color:var(--muted);cursor:not-allowed}
+.scene-svg{display:block;width:100%;height:450px;font-family:inherit;touch-action:none;user-select:none}
+.figure-grid.is-split .scene-svg{height:380px}
+.drag-hint{font-size:11px;color:var(--muted);margin:6px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.drag-status{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
+.compare-results{display:grid;gap:10px}
+.compare-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compare-summary-card{background:#fff;border:1px solid #dce5e5;border-left:3px solid var(--blue);border-radius:7px;padding:9px 11px}
+.compare-summary-card.slot-b{border-left-color:#8b4ca8}
+.compare-summary-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:12px}
+.compare-summary-card p{margin:0;font-size:12px;line-height:1.5;color:var(--ink)}
+.compare-delta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.compare-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e1e8e7;border-radius:7px;overflow:hidden;font-size:12px}
+.compare-table th,.compare-table td{padding:6px 10px;border-bottom:1px solid #edf2f1;text-align:left;font-variant-numeric:tabular-nums}
+.compare-table th{background:#f7faf9;color:var(--muted);font-size:11px;font-weight:600}
+.compare-table tr:last-child td{border-bottom:0}
+.compare-table tr.is-diff{background:#fdf9ef}
+.compare-table td.on{color:#107456;font-weight:600}
+.compare-table td.off{color:#a76529;font-weight:600}
+.compare-table td.muted{color:var(--muted)}
+@media(min-width:1500px){.scene-svg{height:510px}.figure-grid.is-split .scene-svg{height:430px}}
+@media(max-width:1050px){.scene-svg{height:410px}.figure-grid.is-split{grid-template-columns:1fr}.figure-grid.is-split .scene-svg{height:360px}}
+@media(max-width:780px){.scene-svg{height:390px}.compare-summary-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.scene-svg{height:350px}}
+</style></head><body>
+<main class="app"><header class="header"><div><div class="eyebrow">RIGID BODY / CONTACT STUDY</div><h1>蛙腿 · 坡道接触模拟</h1></div><div class="header-note">毫米尺寸 · 可直接拖动蛙腿与海绵 · 支持同坡对比</div><div class="header-actions"><button id="compare-toggle" class="compare-toggle" type="button" aria-pressed="false">同坡对比</button><button id="reset" class="reset" type="button">恢复默认</button></div></header>
+<div class="workspace"><form id="settings" class="settings" novalidate>
+<fieldset><legend>01 / 自由调整坡面曲率</legend><label class="hint" for="curvature-input">曲率 κ / mm⁻¹（越大越弯）</label><div class="curvature-controls"><button id="curvature-minus" type="button" aria-label="曲率减小 0.0001">−</button><input id="curvature-input" type="number" min="0" max="1" step=".0001" value=".00208333"><button id="curvature-plus" type="button" aria-label="曲率增大 0.0001">＋</button></div><input id="curvature-slider" class="curvature-slider" type="range" min="0" max=".012" step=".000001" value=".00208333" aria-label="连续调整曲率"><div class="curvature-shortcuts"><button id="flat" type="button">平地 κ = 0</button><button id="reference-curve" type="button">上一版大曲率</button></div><p class="help">滑块连续调节，也可直接输入数值；R = 1/κ。输入超出当前滑块范围时，滑块范围随之扩展。</p></fieldset>
+<fieldset><legend>02 / 主轮与车架</legend><div class="row"><label for="wheel">主轮外径</label><div class="wheel-input"><input id="wheel" type="number" min="5" max="60" step=".5" value="23"><span class="unit">mm</span></div></div><details class="geometry"><summary>校准车架尺寸</summary><div class="geometry-fields"><label for="wheelbase">主轮轴距 L / mm<input id="wheelbase" type="number" min="40" max="200" step=".1" value="80"></label><label for="drop">底盘下缘距轮轴 / mm<input id="drop" type="number" min="0" max="40" step=".1" value="10"></label></div><p>默认按前后轮距 80 mm、主轮 Ø23 mm、蛙腿 Ø8 mm 1:1 等比绘制，底盘下缘默认离地 1.5 mm（距轮轴 10 mm）。</p></details></fieldset>
+<fieldset class="mount-section"><legend>03 / 前后常驻托板</legend><div id="mount-settings" class="mount-settings"></div><p class="help">托板厚 1.5 mm，抬高以底盘下缘（默认离地 1.5 mm）为基线：抬高 0 mm 时托板上缘与底盘下缘平齐，抬高 1.5 mm 时托板下缘与底盘下缘平齐。<br>前托板长度为最前边缘到前轮轴中心的水平距离，后托板长度为最后边缘到后轮轴中心的水平距离。</p></fieldset>
+<fieldset class="frog-section"><legend>04 / 可选小圆轮 · 安装微调</legend><div id="frog-settings" class="frog-settings"></div><p class="help">圆心水平位置按距离最近车轴的水平距离配置（前蛙腿距前轴向前为正，腰部与后蛙腿距后轴向后为正）。<br>蛙腿高度始终与对应托板保持平齐，需上下调节请修改上方“前/后托板抬高”。<br>勾选只启用圆形小轮，取消后托板仍在。</p></fieldset>
+<fieldset class="brake-section"><legend>05 / 托板下方的刹车海绵</legend><p class="help brake-intro">红色前后托板常驻，小圆轮开关和微调不会反向驱动托板。刹车始终依附对应托板。前后刹车可单独粘贴；厚端为所选厚度。</p><div id="brake-settings" class="brake-settings"></div><p class="help">Δx 向车头为正，Δz 向上为正；0 表示默认贴合位置。薄端默认 0.3 mm，海绵长度默认 14 mm，均可调整。</p></fieldset>
+</form><section class="main"><div class="sticky">
+<div class="plot-top"><div><h2>车体相对于坡面的位置</h2><span id="axle-summary" class="hint"></span></div><div class="legend"><span><i class="dot green"></i>接触点</span><span><i class="dot orange"></i>主轮离地</span><span><i class="dot blue"></i>蛙腿</span><span><i class="dot pink"></i>托板</span><span><i class="dot foam"></i>刹车海绵</span></div></div>
+<div id="compare-bar" class="compare-bar" hidden>
+  <div class="compare-group">
+    <span class="compare-label">当前编辑</span>
+    <div class="seg-group" role="group" aria-label="选择编辑的车况">
+      <button type="button" class="seg-btn is-active" id="slot-btn-a" data-slot="A"><i class="slot-dot a"></i>车况 A</button>
+      <button type="button" class="seg-btn" id="slot-btn-b" data-slot="B"><i class="slot-dot b"></i>车况 B</button>
+    </div>
+  </div>
+  <div class="compare-group">
+    <span class="compare-label">视图</span>
+    <div class="seg-group" role="group" aria-label="对比视图模式">
+      <button type="button" class="seg-btn is-active" id="view-btn-split" data-view="split">并排对比</button>
+      <button type="button" class="seg-btn" id="view-btn-overlay" data-view="overlay">叠图对比</button>
+    </div>
+  </div>
+  <div class="compare-group">
+    <button type="button" class="compare-mini-btn" id="compare-copy">同步到另一车</button>
+    <button type="button" class="compare-mini-btn" id="compare-swap">交换 A/B</button>
+  </div>
+</div>
+<div id="compare-diff" class="compare-diff" hidden></div>
+<div id="validation" class="validation" role="alert" hidden></div>
+<div id="figure-grid" class="figure-grid">
+  <figure id="figure-a" class="figure is-active-slot" data-slot="A">
+    <div id="slot-head-a" class="figure-slot-head" hidden><strong><i class="slot-dot a"></i>车况 A</strong><span id="slot-tag-a" class="figure-slot-tag">编辑中</span></div>
+    <svg id="scene" class="scene-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="车辆与坡道接触示意"></svg>
+    <figcaption class="figure-strip">
+      <div class="metric-cell"><span>车体俯仰</span><b id="pitch">—</b></div>
+      <div class="metric-cell"><span>主轮接地</span><b id="main-grounded">—</b></div>
+      <div class="metric-cell"><span>曲率半径</span><b id="radius">—</b></div>
+      <div class="metric-cell"><span>曲率 κ</span><b id="curvature">—</b></div>
+    </figcaption>
+    <div id="slot-data-a" class="slot-data" hidden>
+      <p id="slot-summary-a" class="slot-summary"></p>
+      <div id="slot-parts-a" class="slot-parts" aria-label="车况 A 各部位接地状态"></div>
+    </div>
+  </figure>
+  <figure id="figure-b" class="figure" data-slot="B" hidden>
+    <div id="slot-head-b" class="figure-slot-head"><strong><i class="slot-dot b"></i>车况 B</strong><span id="slot-tag-b" class="figure-slot-tag">点击编辑</span></div>
+    <svg id="scene-b" class="scene-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="对比车况 B 与坡道接触示意"></svg>
+    <figcaption class="figure-strip">
+      <div class="metric-cell"><span>车体俯仰</span><b id="pitch-b">—</b></div>
+      <div class="metric-cell"><span>主轮接地</span><b id="main-grounded-b">—</b></div>
+      <div class="metric-cell"><span>曲率半径</span><b id="radius-b">—</b></div>
+      <div class="metric-cell"><span>曲率 κ</span><b id="curvature-b">—</b></div>
+    </figcaption>
+    <div id="slot-data-b" class="slot-data" hidden>
+      <p id="slot-summary-b" class="slot-summary"></p>
+      <div id="slot-parts-b" class="slot-parts" aria-label="车况 B 各部位接地状态"></div>
+    </div>
+  </figure>
+</div>
+<div class="drag-hint"><span>提示：可在画布直接拖动已启用的蛙腿或刹车海绵，未点准时会自动吸附最近部件。</span><span id="drag-status" class="drag-status" aria-live="polite"></span></div>
+<div class="position"><div class="position-head"><label for="position">沿坡位置 · 坡面相对左移</label><output id="position-value" for="position">0.0 mm</output></div><div class="position-row"><div><input id="position" type="range" min="-1.5" max=".8" step=".002" value="0"><div class="range-labels"><span>进入坡道前</span><span>坡道上</span></div></div><button id="play" type="button" aria-pressed="false">沿坡演示</button></div></div>
+<p id="summary" class="summary" aria-live="polite"></p><div id="contacts" class="contacts" aria-label="各部位接地状态"></div>
+<div id="compare-results" class="compare-results" hidden></div>
+<p id="flat-note" class="footnote flat-note" hidden></p>
+<p id="brake-note" class="footnote flat-note" hidden></p>
+<div class="bottom-actions"><span class="hint">离地数值为部件外缘至坡面的最短间隙。</span><button id="export" class="export" type="button">导出当前图 SVG</button></div>
+<details class="assumptions"><summary>模型约定与边界</summary><p>830 / 620 / 520 为直径 8 / 6 / 5 mm。原图左侧小轮为腰部蛙腿，右侧为前蛙腿。前后托板常驻，厚 1.5 mm；抬高以底盘下缘（默认离地 1.5 mm）为基线：抬高 0 mm 时托板上缘与底盘下缘平齐，抬高 1.5 mm 时托板下缘与底盘下缘平齐。前托板长度口径为最前边缘到前轮轴中心点的水平距离，后托板长度口径为最后边缘到后轮轴中心点的水平距离。所有蛙腿高度始终与对应托板保持平齐（前蛙腿随前托板，腰部与后蛙腿随后托板），水平位置按圆心距最近车轴的水平距离配置。</p><p>前刹车靠车头端薄、靠车尾端厚；后刹车靠车头端厚、靠车尾端薄。海绵为上表面平直的梯形，默认紧贴托板下表面，前后和上下偏移独立可调。厚端为所选 1 / 2 / 3 mm，薄端和长度可自定义。偏移后的内部装配干涉不计算。</p><p>默认基准按前后轮距 80 mm、主轮外径 23 mm、蛙腿圆球 8 mm 1:1 等比绘制，底盘下缘默认离地 1.5 mm。轮毂输入按接地圆总外径处理。车体保持刚性，沿坡运行期间保持车身中心与比例尺固定，采用随车平移但不随车旋转的视角：坡面向左移动，车身保留真实俯仰。相机随车辆抬升作竖直平移，所以坡面也会产生相应的上下变化。修改结构参数、坡面参数或窗口尺寸后才重新适配。</p><p>坡面由平地接凹圆弧，在 55° 处接相切直坡。曲率可连续调整：κ = 0 为平地，κ &gt; 0 时 R = 1/κ。给定车体中点水平位置后，求不穿透坡面的最低中点高度，重心简化在该中点，允许水平保持力。“接地”表示几何接触，不表示已求出载荷。</p><p>海绵以未压缩形状参与碰撞，可以架起车体；不计算海绵压缩、刹车摩擦力或减速效果。也不包含速度、惯性、悬挂、轮胎形变或三维干涉。接触判断容差为 0.002 mm。</p></details>
+</div></section></div></main>
+<script src="./ramp-sim-core.js" defer></script>
+<script src="./ramp-sim-ui.js" defer></script>
+</body></html>
