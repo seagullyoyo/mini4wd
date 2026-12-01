@@ -11,26 +11,76 @@
     slotPartsA:$('slot-parts-a'),slotPartsB:$('slot-parts-b'),
     cards:$('contacts'),summary:$('summary'),compareResults:$('compare-results'),
     compareToggle:$('compare-toggle'),compareBar:$('compare-bar'),compareDiff:$('compare-diff'),
+    kindBtnCars:$('kind-btn-cars'),kindBtnRamps:$('kind-btn-ramps'),
     slotBtnA:$('slot-btn-a'),slotBtnB:$('slot-btn-b'),
+    slotBtnLabelA:$('slot-btn-label-a'),slotBtnLabelB:$('slot-btn-label-b'),
+    slotTitleA:$('slot-title-a'),slotTitleB:$('slot-title-b'),
     viewBtnSplit:$('view-btn-split'),viewBtnOverlay:$('view-btn-overlay'),
     compareCopy:$('compare-copy'),compareSwap:$('compare-swap'),
-    dragStatus:$('drag-status'),error:$('validation'),position:$('position'),play:$('play')
+    suggestBtn:$('suggest-btn'),suggestCard:$('suggest-card'),
+    dragStatus:$('drag-status'),error:$('validation'),position:$('position'),play:$('play'),playSpeed:$('play-speed')
   };
-  const SNAP_GRAB_PX=36;
+  const SNAP_GRAB_PX=36,BASE_PLAY_SPEED=0.5;
   let slots={A:M.clone(M.DEFAULTS),B:null};
   let states={A:null,B:null};
   let cameras={A:null,B:null};
-  let activeSlot='A',compareMode=false,compareView='split';
+  let activeSlot='A',compareMode=false,compareKind='cars',compareView='split',playSpeed=1,suggestionState=null;
   let last=null,raf=0,animation=null,previousTime=null,resize=null,cameraKey=null,camera=null;
   let dragState=null,hoverState=null;
   const f=(v,n=2)=>Number(v).toFixed(n),degrees=r=>r*180/Math.PI;
+  function copyVehicleSetup(src,dst){
+    dst.wheelDiameter=src.wheelDiameter;
+    dst.wheelbase=src.wheelbase;
+    dst.frameDrop=src.frameDrop;
+    dst.mounts=M.clone(src.mounts);
+    dst.frogs=M.clone(src.frogs);
+    dst.brakes=M.clone(src.brakes);
+  }
+  function slotPrefix(){return compareKind==='ramps'?'坡道':'车况';}
 
-  function frogMarkup(g){const isFront=M.trayIdForFrog(g.id)==='front',trayName=isFront?'前托板':'后托板',axleName=isFront?'前轴':'后轴';return `<section class="frog-panel" data-frog="${g.id}"><div class="frog-head"><label class="toggle"><input type="checkbox" data-field="enabled" ${g.enabled?'checked':''}><span>${g.name}</span></label><span class="frog-note">与${trayName}齐平</span></div><div class="frog-fields"><label class="axle-dist">圆心距${axleName}水平距离 <span>mm</span><input aria-label="${g.name}圆心距${axleName}水平距离" type="number" data-field="axleDist" value="${g.axleDist}" min="-80" max="200" step="0.1"></label><label class="size">直径 <select aria-label="${g.name}直径规格" data-field="preset"><option value="8">830 · 8 mm</option><option value="6">620 · 6 mm</option><option value="5">520 · 5 mm</option><option value="custom">自定义</option></select></label><label class="custom" hidden>自定义 <span>mm</span><input aria-label="${g.name}自定义直径" type="number" data-field="diameter" min="1" max="60" step="0.1" value="${g.diameter}"></label></div></section>`;}
+  const tipBadge=(label,text,cls='')=>`<span class="tip ${cls}"><span class="tip-dot" tabindex="0" aria-label="${label}">?</span><span class="tip-pop">${text}</span></span>`;
+  $('obstacle-options').innerHTML=M.OBSTACLES.map(o=>`<label class="obstacle-option" title="${o.desc}"><input type="radio" name="terrain-mode" value="${o.id}" ${o.id===M.DEFAULTS.terrainId?'checked':''}><span>${o.name}</span></label>`).join('');
+  function frogMarkup(g){const isFront=M.trayIdForFrog(g.id)==='front',trayName=isFront?'前托板':'后托板',axleName=isFront?'前轴':'后轴';return `<section class="frog-panel" data-frog="${g.id}"><div class="frog-head"><label class="toggle"><input type="checkbox" data-field="enabled" ${g.enabled?'checked':''}><span>${g.name}</span></label>${tipBadge(g.name+'安装说明',`高度始终与${trayName}齐平`,'tip-right')}</div><div class="frog-fields"><label class="axle-dist">圆心距${axleName}水平距离 <span>mm</span><input aria-label="${g.name}圆心距${axleName}水平距离" type="number" data-field="axleDist" value="${g.axleDist}" min="-80" max="200" step="0.1"></label><label class="size">直径 <select aria-label="${g.name}直径规格" data-field="preset"><option value="8">830 · 8 mm</option><option value="6">620 · 6 mm</option><option value="5">520 · 5 mm</option><option value="custom">自定义</option></select></label><label class="custom" hidden>自定义 <span>mm</span><input aria-label="${g.name}自定义直径" type="number" data-field="diameter" min="1" max="60" step="0.1" value="${g.diameter}"></label></div></section>`;}
   $('frog-settings').innerHTML=M.DEFAULTS.frogs.map(frogMarkup).join('');
-  $('mount-settings').innerHTML=M.DEFAULTS.mounts.map(m=>`<section class="mount-panel" data-mount="${m.id}"><div class="frog-head"><strong>${m.name}</strong><span class="frog-note">厚 1.5 mm</span></div><div class="brake-grid"><label>${m.name}抬高 <span>mm</span><input aria-label="${m.name}抬高" data-field="lift" type="number" min="-20" max="40" step=".5" value="${m.lift}"></label><label>${m.name}长度 <span>mm</span><input aria-label="${m.name}长度" data-field="length" type="number" min="4" max="120" step=".5" value="${m.length}"></label></div></section>`).join('');
-  function brakeMarkup(b){const front=b.id==='front';return `<section class="brake-panel" data-brake="${b.id}"><div class="frog-head"><label class="toggle"><input type="checkbox" data-field="enabled"><span>${b.name}</span></label><span class="frog-note">${front?'前薄 · 后厚':'前厚 · 后薄'}</span></div><div class="brake-fields" hidden><div class="brake-profile"><svg viewBox="0 0 110 35" role="img" aria-label="${b.name}截面"><rect x="8" y="2" width="94" height="5" fill="#b83e7c"></rect><polygon points="${front?'8,7 102,7 102,11 8,24':'8,7 102,7 102,24 8,11'}" fill="#61516c"></polygon><text x="8" y="34" font-size="8" fill="#6b8187">车尾</text><text x="84" y="34" font-size="8" fill="#6b8187">车头</text></svg><span>上表面紧贴托板下表面</span></div><div class="brake-grid"><label>厚端厚度<select aria-label="${b.name}厚端厚度" data-field="thickness"><option value="1">1 mm</option><option value="2" selected>2 mm</option><option value="3">3 mm</option></select></label><label>薄端 <span>mm</span><input aria-label="${b.name}薄端厚度" data-field="thin" type="number" min="0" max="3" step=".1" value=".3"></label><label>前后偏移 Δx <span>mm</span><input aria-label="${b.name}前后偏移" data-field="dx" type="number" min="-100" max="100" step=".1" value="0"></label><label>上下偏移 Δz <span>mm</span><input aria-label="${b.name}上下偏移" data-field="dz" type="number" min="-30" max="30" step=".1" value="0"></label><label>海绵长度 <span>mm</span><input aria-label="${b.name}长度" data-field="length" type="number" min="1" max="80" step=".5" value="14"></label></div><p class="brake-coordinate" data-position></p></div></section>`;}
+  $('mount-settings').innerHTML=M.DEFAULTS.mounts.map(m=>`<section class="mount-panel" data-mount="${m.id}"><div class="frog-head"><strong>${m.name}</strong>${tipBadge(m.name+'规格说明','托板厚 1.5 mm；长度按外边缘到最近车轴中心计算','tip-right')}</div><div class="brake-grid"><label>${m.name}抬高 <span>mm</span><input aria-label="${m.name}抬高" data-field="lift" type="number" min="-20" max="40" step=".5" value="${m.lift}"></label><label>${m.name}长度 <span>mm</span><input aria-label="${m.name}长度" data-field="length" type="number" min="4" max="120" step=".5" value="${m.length}"></label></div></section>`).join('');
+  function brakeMarkup(b){const front=b.id==='front';return `<section class="brake-panel" data-brake="${b.id}"><div class="frog-head"><label class="toggle"><input type="checkbox" data-field="enabled"><span>${b.name}</span></label>${tipBadge(b.name+'截面说明',`${front?'前薄 · 后厚':'前厚 · 后薄'}；上表面默认紧贴托板下表面`,'tip-right')}</div><div class="brake-fields" hidden><div class="brake-profile"><svg viewBox="0 0 110 35" role="img" aria-label="${b.name}截面"><rect x="8" y="2" width="94" height="5" fill="#b83e7c"></rect><polygon points="${front?'8,7 102,7 102,11 8,24':'8,7 102,7 102,24 8,11'}" fill="#61516c"></polygon><text x="8" y="34" font-size="8" fill="#6b8187">车尾</text><text x="84" y="34" font-size="8" fill="#6b8187">车头</text></svg></div><div class="brake-grid"><label>厚端厚度<select aria-label="${b.name}厚端厚度" data-field="thickness"><option value="1">1 mm</option><option value="2" selected>2 mm</option><option value="3">3 mm</option></select></label><label>薄端 <span>mm</span><input aria-label="${b.name}薄端厚度" data-field="thin" type="number" min="0" max="3" step=".1" value=".3"></label><label>前后偏移 Δx <span>mm</span><input aria-label="${b.name}前后偏移" data-field="dx" type="number" min="-100" max="100" step=".1" value="0"></label><label>上下偏移 Δz <span>mm</span><input aria-label="${b.name}上下偏移" data-field="dz" type="number" min="-30" max="30" step=".1" value="0"></label><label>海绵长度 <span>mm</span><input aria-label="${b.name}长度" data-field="length" type="number" min="1" max="80" step=".5" value="14"></label></div><p class="brake-coordinate" data-position></p></div></section>`;}
   $('brake-settings').innerHTML=M.DEFAULTS.brakes.map(brakeMarkup).join('');
 
+  function selectedTerrainId(){
+    const checked=document.querySelector('input[name="terrain-mode"]:checked');
+    return checked?checked.value:'curve';
+  }
+  function activePlayRange(slot=activeSlot){
+    if(compareMode&&compareKind==='ramps'&&slots.A&&slots.B){
+      return M.comparePlayRanges(slots.A,slots.B)[slot];
+    }
+    return M.playRange(slots[slot]||M.DEFAULTS);
+  }
+  function syncPositionSliderBounds(cfg){
+    const range=compareMode&&compareKind==='ramps'&&slots.A&&slots.B
+      ?M.comparePlayRanges(slots.A,slots.B)[activeSlot]
+      :M.playRange(cfg);
+    dom.position.min=String(range.min);
+    dom.position.max=String(range.max);
+    return range;
+  }
+  function syncTerrainUI(terrainId,resetPos=false){
+    const obs=M.obstacleFor({terrainId});
+    const radio=document.querySelector(`input[name="terrain-mode"][value="${obs.id}"]`);
+    if(radio)radio.checked=true;
+    const isCurve=obs.id==='curve';
+    $('curvature-panel').hidden=!isCurve;
+    $('obstacle-desc').hidden=true;
+    $('obstacle-desc').textContent=isCurve?'':`${obs.name}：${obs.desc}`;
+    const range=syncPositionSliderBounds({terrainId:obs.id});
+    if(resetPos){
+      const defPos=obs.defaultPosition??range.min;
+      dom.position.value=String(Math.max(range.min,Math.min(range.max,defPos)));
+    }else{
+      const cur=dom.position.valueAsNumber;
+      if(!Number.isFinite(cur)||cur<range.min||cur>range.max)dom.position.value=String(Math.max(range.min,Math.min(range.max,obs.defaultPosition??range.min)));
+    }
+  }
   function syncCurvature(source){
     const n=$('curvature-input'),slider=$('curvature-slider');
     if(source==='slider')n.value=slider.value;
@@ -38,6 +88,7 @@
     if(Number.isFinite(value)&&value>=0){slider.max=String(Math.max(.012,value));slider.value=String(value);}
   }
   function applyConfigToForm(cfg){
+    syncTerrainUI(cfg.terrainId||'curve',false);
     $('wheel').value=cfg.wheelDiameter;$('wheelbase').value=cfg.wheelbase;$('drop').value=cfg.frameDrop;
     dom.position.value=cfg.position;
     $('curvature-input').value=f(cfg.curvature,8);$('curvature-slider').max=String(Math.max(.012,cfg.curvature));syncCurvature('number');
@@ -60,6 +111,7 @@
   function setDefaults(){
     const base=M.clone(M.DEFAULTS);
     if(compareMode){
+      base.terrainId=slots[activeSlot]?.terrainId??M.DEFAULTS.terrainId;
       base.curvature=slots[activeSlot]?.curvature??M.DEFAULTS.curvature;
       base.position=slots[activeSlot]?.position??0;
       slots[activeSlot]=base;
@@ -71,16 +123,15 @@
     update();
   }
   function readConfig(){
-    const cfg={wheelDiameter:$('wheel').valueAsNumber,wheelbase:$('wheelbase').valueAsNumber,frameDrop:$('drop').valueAsNumber,curvature:$('curvature-input').valueAsNumber,position:dom.position.valueAsNumber,mounts:[],frogs:[],brakes:[]};
+    const terrainId=selectedTerrainId();
+    const cfg={terrainId,wheelDiameter:$('wheel').valueAsNumber,wheelbase:$('wheelbase').valueAsNumber,frameDrop:$('drop').valueAsNumber,curvature:$('curvature-input').valueAsNumber,position:dom.position.valueAsNumber,mounts:[],frogs:[],brakes:[]};
     for(const m of M.DEFAULTS.mounts){const row=document.querySelector(`[data-mount="${m.id}"]`);cfg.mounts.push({id:m.id,name:m.name,lift:row.querySelector('[data-field="lift"]').valueAsNumber,length:row.querySelector('[data-field="length"]').valueAsNumber});}
     const currentTrays=M.trays(cfg);
     for(const base of M.DEFAULTS.frogs){const row=document.querySelector(`[data-frog="${base.id}"]`),q=k=>row.querySelector(`[data-field="${k}"]`);const enabled=q('enabled').checked,preset=q('preset').value;
-      const tray=currentTrays.find(t=>t.id===M.trayIdForFrog(base.id));
       row.classList.toggle('disabled',!enabled);row.querySelector('.custom').hidden=preset!=='custom';
       for(const el of row.querySelectorAll('.frog-fields input,.frog-fields select')){
         el.disabled=!enabled;
       }
-      row.querySelector('.frog-note').textContent=`与${tray?tray.name:'托板'}齐平`;
       cfg.frogs.push({id:base.id,name:base.name,enabled,axleDist:q('axleDist').valueAsNumber,diameter:preset==='custom'?q('diameter').valueAsNumber:Number(preset),preset});
     }
     for(const base of M.DEFAULTS.brakes){const row=document.querySelector(`[data-brake="${base.id}"]`),q=k=>row.querySelector(`[data-field="${k}"]`);const enabled=q('enabled').checked;row.querySelector('.brake-fields').hidden=!enabled;
@@ -104,8 +155,9 @@
     let maxL=0;
     for(const s of stateList){
       maxL=Math.max(maxL,s.cfg.wheelbase);
-      for(let i=0;i<=20;i++){
-        const station=-1.5+2.3*i/20,st=M.solve({...s.cfg,position:Math.min(.8,station)});
+      const range=M.positionRange(s.cfg);
+      for(let i=0;i<=24;i++){
+        const station=range.min+(range.max-range.min)*i/24,st=M.solve({...s.cfg,position:Math.min(range.max,station)});
         if(!st.errors.length)points.push(...worldExtent(st).map(p=>({x:p.x-st.pose.x,z:p.z-st.pose.z})));
       }
     }
@@ -232,19 +284,39 @@
     element(svg,'path',{d:path.join(' ')+` L${hi.x},${hi.y} L${lo.x},${lo.y} Z`,fill:'#edf2ef',stroke:'none'},terrainGroup);
     const p0=P(0,0);
     svg.setAttribute('data-slope-origin-x',p0.x);
-    if(Number.isFinite(s.terrain.R)){
+    if(s.terrain.kind==='polyline'){
+      line(P(worldMin,0),P(worldMax,0),{stroke:'#cedadd','stroke-width':1,'stroke-dasharray':'4 5'},terrainGroup);
+      for(const m of s.terrain.markers||[]){
+        const pm=P(m.x,m.z);
+        if(pm.x<26||pm.x>W-26)continue;
+        line({x:pm.x,y:44},{x:pm.x,y:Math.min(H-33,pm.y+28)},{stroke:'#d7e0e3','stroke-width':1,'stroke-dasharray':'4 5'},terrainGroup);
+        if(m.label&&pm.x>50&&pm.x<W-50&&pm.y>55&&pm.y<H-22)label(svg,pm.x,Math.min(H-12,pm.y+26),m.label,{'font-size':11});
+      }
+    }else if(Number.isFinite(s.terrain.R)){
       line(P(worldMin,0),P(worldMax,0),{stroke:'#cedadd','stroke-width':1,'stroke-dasharray':'4 5'},terrainGroup);
       line({x:p0.x,y:44},{x:p0.x,y:Math.min(H-33,p0.y+28)},{stroke:'#d7e0e3','stroke-width':1,'stroke-dasharray':'4 5'},terrainGroup);
       if(p0.x>45&&p0.x<W-45&&p0.y>55&&p0.y<H-25)label(svg,p0.x,Math.min(H-12,p0.y+27),'坡脚 x = 0',{'font-size':11});
     }
     element(svg,'path',{d:path.join(' '),fill:'none',stroke:'#5d747b','stroke-width':2.2},terrainGroup);
+    if(opts.ghostState&&compareKind==='ramps'){
+      const gs=opts.ghostState,gColor=opts.ghostSlot==='B'?'#7d4399':'#246e92';
+      const PG=(x,z)=>({x:left+(x-gs.pose.x-xmin)*scale,y:top+(zmax-(z-gs.pose.z))*scale});
+      const gMin=gs.pose.x+xmin,gMax=gs.pose.x+xmax,gPath=[];
+      for(let i=0;i<=300;i++){const x=gMin+(gMax-gMin)*i/300,p=PG(x,M.ground(x,gs.terrain));gPath.push(`${i?'L':'M'}${p.x.toFixed(2)},${p.y.toFixed(2)}`);}
+      element(svg,'path',{d:gPath.join(' '),fill:'none',stroke:gColor,'stroke-width':1.6,'stroke-dasharray':'5 4',opacity:'0.65'},terrainGroup);
+    }
     for(let x=Math.ceil(worldMin/10)*10;x<=worldMax;x+=10){const p=P(x,M.ground(x,s.terrain));line({x:p.x-2,y:p.y+6},{x:p.x+2,y:p.y+12},{stroke:'#c5d2cd','stroke-width':1,'data-ground-x':x},terrainGroup);}
     label(svg,28,25,'车尾',{'text-anchor':'start','font-size':12,fill:'#63797f'});
     label(svg,W-28,25,'车头 →',{'text-anchor':'end','font-size':12,fill:'#63797f'});
-    const banner=opts.ghostState?`同坡叠图：实线 车况 ${slot} · 虚线 车况 ${opts.ghostSlot}`:'车身中心固定 · 比例尺固定 · 坡面向左';
+    const prefix=slotPrefix();
+    const banner=opts.ghostState?`${compareKind==='ramps'?'同车叠图':'同坡叠图'}：实线 ${prefix} ${slot} · 虚线 ${prefix} ${opts.ghostSlot}`:'车身中心固定 · 比例尺固定 · 坡面向左';
     label(svg,W/2,25,banner,{'font-size':W<600?10:12,fill:'#819197'});
 
-    if(opts.ghostState)drawVehicle(svg,opts.ghostState,P,scale,W,{ghost:true,ghostSlot:opts.ghostSlot});
+    if(opts.ghostState){
+      const gs=opts.ghostState;
+      const PG=compareKind==='ramps'?(x,z)=>({x:left+(x-gs.pose.x-xmin)*scale,y:top+(zmax-(z-gs.pose.z))*scale}):P;
+      drawVehicle(svg,gs,PG,scale,W,{ghost:true,ghostSlot:opts.ghostSlot});
+    }
     drawVehicle(svg,s,P,scale,W,{ghost:false});
     drawInteractionOverlay(svg,s,P,scale,W,slot);
 
@@ -274,17 +346,30 @@
   function updateStrip(s,suffix=''){
     $(`pitch${suffix}`).textContent=f(degrees(s.pose.theta),2)+'°';
     $(`main-grounded${suffix}`).textContent=s.mainGrounded+' / 2';
-    $(`radius${suffix}`).textContent=Number.isFinite(s.terrain.R)?f(s.terrain.R,1)+' mm':'∞';
-    $(`curvature${suffix}`).textContent=Number.isFinite(s.terrain.R)?f(1/s.terrain.R,5)+' mm⁻¹':'0';
+    if(s.terrain.kind==='polyline'){
+      const obs=M.obstacleFor(s.cfg);
+      $(`radius${suffix}`).textContent=s.terrain.name;
+      $(`curvature${suffix}`).textContent=(obs.segments||[]).map(seg=>(seg.deltaDeg>0?'+':'')+seg.deltaDeg+'°').join(' / ')||'折线';
+    }else{
+      $(`radius${suffix}`).textContent=Number.isFinite(s.terrain.R)?f(s.terrain.R,1)+' mm':'∞';
+      $(`curvature${suffix}`).textContent=Number.isFinite(s.terrain.R)?f(1/s.terrain.R,5)+' mm⁻¹':'0';
+    }
   }
 
   function renderCompareUI(){
+    const prefix=slotPrefix();
     dom.compareToggle.setAttribute('aria-pressed',compareMode?'true':'false');
-    dom.compareToggle.textContent=compareMode?'退出对比':'同坡对比';
+    dom.compareToggle.textContent=compareMode?'退出对比':'对比模式';
     dom.compareBar.hidden=!compareMode;
     dom.compareDiff.hidden=!compareMode;
+    dom.kindBtnCars.classList.toggle('is-active',compareKind==='cars');
+    dom.kindBtnRamps.classList.toggle('is-active',compareKind==='ramps');
     dom.slotBtnA.classList.toggle('is-active',activeSlot==='A');
     dom.slotBtnB.classList.toggle('is-active',activeSlot==='B');
+    dom.slotBtnLabelA.textContent=`${prefix} A`;
+    dom.slotBtnLabelB.textContent=`${prefix} B`;
+    dom.slotTitleA.textContent=`${prefix} A`;
+    dom.slotTitleB.textContent=`${prefix} B`;
     dom.viewBtnSplit.classList.toggle('is-active',compareView==='split');
     dom.viewBtnOverlay.classList.toggle('is-active',compareView==='overlay');
     const isSplit=compareMode&&compareView==='split';
@@ -299,6 +384,13 @@
     dom.slotTagA.textContent=activeSlot==='A'?'编辑中':'点击编辑';
     dom.slotTagB.textContent=activeSlot==='B'?'编辑中':'点击编辑';
     dom.compareCopy.textContent=activeSlot==='A'?'同步 A → B':'同步 B → A';
+    if(compareMode&&compareKind==='ramps'&&slots.A&&slots.B){
+      const r=syncPositionSliderBounds(slots[activeSlot]);
+      const cur=dom.position.valueAsNumber;
+      if(Number.isFinite(cur)&&(cur<r.min||cur>r.max))dom.position.value=String(Math.max(r.min,Math.min(r.max,cur)));
+    }else if(slots[activeSlot]){
+      syncPositionSliderBounds(slots[activeSlot]);
+    }
     dom.summary.hidden=compareMode;
     dom.cards.hidden=compareMode;
     dom.compareResults.hidden=!isOverlay;
@@ -321,7 +413,8 @@
   }
 
   function renderCompareResults(sA,sB){
-    const diffs=M.diffConfigs(sA.cfg,sB.cfg);
+    const prefix=slotPrefix();
+    const diffs=compareKind==='ramps'?M.diffTerrains(sA.cfg,sB.cfg):M.diffConfigs(sA.cfg,sB.cfg);
     const dPitch=degrees(sB.pose.theta-sA.pose.theta);
     dom.compareDiff.replaceChildren();
     const pitchChip=document.createElement('span');
@@ -329,10 +422,14 @@
     pitchChip.textContent=`俯仰差 Δ(B−A)：${dPitch>=0?'+':''}${f(dPitch,2)}°`;
     dom.compareDiff.appendChild(pitchChip);
     if(diffs.length){
-      const lbl=document.createElement('span');lbl.textContent='车况差异：';dom.compareDiff.appendChild(lbl);
+      const lbl=document.createElement('span');lbl.textContent=compareKind==='ramps'?'坡道差异：':'车况差异：';dom.compareDiff.appendChild(lbl);
       for(const d of diffs){const chip=document.createElement('span');chip.className='diff-chip';chip.textContent=d;dom.compareDiff.appendChild(chip);}
     }else{
-      const lbl=document.createElement('span');lbl.textContent=`车况 A 与 B 当前参数一致 — 可在左侧表单或画布直接拖动修改车况 ${activeSlot}。`;dom.compareDiff.appendChild(lbl);
+      const lbl=document.createElement('span');
+      lbl.textContent=compareKind==='ramps'
+        ?`坡道 A 与 B 当前坡面一致 — 可在左侧 01 区修改坡道 ${activeSlot}。`
+        :`车况 A 与 B 当前参数一致 — 可在左侧表单或画布直接拖动修改车况 ${activeSlot}。`;
+      dom.compareDiff.appendChild(lbl);
     }
 
     const mapA=new Map(partItems(sA).map(i=>[i.key,i]));
@@ -360,11 +457,11 @@
 
     dom.compareResults.innerHTML=`
       <div class="compare-summary-grid">
-        <article class="compare-summary-card"><header><strong><i class="slot-dot a"></i> 车况 A</strong><span class="compare-delta">俯仰 ${f(degrees(sA.pose.theta),2)}° · 主轮 ${sA.mainGrounded}/2</span></header><p>${resultText(sA)}</p></article>
-        <article class="compare-summary-card slot-b"><header><strong><i class="slot-dot b"></i> 车况 B</strong><span class="compare-delta">俯仰 ${f(degrees(sB.pose.theta),2)}° · 主轮 ${sB.mainGrounded}/2</span></header><p>${resultText(sB)}</p></article>
+        <article class="compare-summary-card"><header><strong><i class="slot-dot a"></i> ${prefix} A</strong><span class="compare-delta">俯仰 ${f(degrees(sA.pose.theta),2)}° · 主轮 ${sA.mainGrounded}/2</span></header><p>${resultText(sA)}</p></article>
+        <article class="compare-summary-card slot-b"><header><strong><i class="slot-dot b"></i> ${prefix} B</strong><span class="compare-delta">俯仰 ${f(degrees(sB.pose.theta),2)}° · 主轮 ${sB.mainGrounded}/2</span></header><p>${resultText(sB)}</p></article>
       </div>
-      <table class="compare-table" aria-label="车况 A 与车况 B 接触间隙对比">
-        <thead><tr><th>部位</th><th>车况 A</th><th>车况 B</th></tr></thead>
+      <table class="compare-table" aria-label="${prefix} A 与 ${prefix} B 接触间隙对比">
+        <thead><tr><th>部位</th><th>${prefix} A</th><th>${prefix} B</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>`;
   }
@@ -374,7 +471,8 @@
     const sActive=states[activeSlot];
     if(!sActive)return;
     $('position-value').textContent=f(sActive.cfg.position*sActive.cfg.wheelbase,1)+' mm';
-    $('axle-summary').textContent=`${compareMode?`正在编辑车况 ${activeSlot} · `:''}轴距 ${f(sActive.cfg.wheelbase,2)} mm · 主轮 Ø${f(sActive.cfg.wheelDiameter,1)} mm · 底盘下缘距轮轴 ${f(sActive.cfg.frameDrop,2)} mm`;
+    const clearance=sActive.cfg.wheelDiameter/2-sActive.cfg.frameDrop;
+    $('axle-summary').textContent=`${compareMode?`正在编辑${slotPrefix()} ${activeSlot} · `:''}轴距 ${f(sActive.cfg.wheelbase,2)} mm · 主轮 Ø${f(sActive.cfg.wheelDiameter,1)} mm · 底盘离地 ${f(clearance,2)} mm`;
     $('flat-note').hidden=!(sActive.wheels.some(w=>w.kind==='frog'&&(w.r-w.z)>sActive.cfg.wheelDiameter/2+.002));
     $('flat-note').textContent='当前至少一个蛙腿的最低点低于主轮最低点，因此在平地也可能架起车体；可增大对应托板抬高来抬高安装位置。';
     const shifted=sActive.polygons.filter(p=>p.type==='brake'&&!p.bonded);
@@ -409,17 +507,23 @@
     }
   }
 
-  function update(){
+  function update(opts={}){
     const cfg=readConfig(),errors=M.validate(cfg);
     dom.error.hidden=!errors.length;
     if(errors.length){dom.error.textContent=errors[0]+'；画面保留上一次有效配置。';return;}
     slots[activeSlot]=M.clone(cfg);
-    // Keep ramp curvature and along-slope position synchronized across both cars.
+    // Synchronize shared dimensions according to compareKind.
     if(compareMode){
       const other=activeSlot==='A'?'B':'A';
       if(!slots[other])slots[other]=M.clone(cfg);
-      slots[other].curvature=cfg.curvature;
-      slots[other].position=cfg.position;
+      if(compareKind==='ramps'){
+        copyVehicleSetup(cfg,slots[other]);
+        if(!opts.keepOtherPosition)slots[other].position=M.syncPositionAcrossTerrains(cfg,slots[other]);
+      }else{
+        slots[other].terrainId=cfg.terrainId;
+        slots[other].curvature=cfg.curvature;
+        slots[other].position=cfg.position;
+      }
       states.A=M.solve(slots.A);
       states.B=M.solve(slots.B);
       last=states[activeSlot];
@@ -438,6 +542,36 @@
     if(shouldRender)update();
   }
 
+  function setCompareKind(kind){
+    if(kind===compareKind)return;
+    stop();
+    compareKind=kind;
+    hoverState=null;
+    if(compareMode){
+      const other=activeSlot==='A'?'B':'A';
+      if(!slots[other])slots[other]=M.clone(slots[activeSlot]);
+      if(compareKind==='ramps'){
+        copyVehicleSetup(slots[activeSlot],slots[other]);
+        if(M.diffTerrains(slots.A,slots.B).length===0){
+          const curId=slots[activeSlot].terrainId||'curve';
+          const alt=M.OBSTACLES.find(o=>o.id!==curId);
+          if(alt){
+            slots[other].terrainId=alt.id;
+            slots[other].position=M.syncPositionAcrossTerrains(slots[activeSlot],slots[other]);
+          }
+        }
+      }else{
+        slots[other].terrainId=slots[activeSlot].terrainId;
+        slots[other].curvature=slots[activeSlot].curvature;
+        slots[other].position=slots[activeSlot].position;
+      }
+      cameraKey=null;
+      update();
+    }else{
+      renderCompareUI();
+    }
+  }
+
   function toggleCompareMode(){
     stop();
     compareMode=!compareMode;
@@ -446,7 +580,16 @@
       if(!slots.B){
         slots.B=M.clone(slots.A);
         activeSlot='B';
+      }
+      if(compareKind==='ramps'){
+        copyVehicleSetup(slots.A,slots.B);
+        if(M.diffTerrains(slots.A,slots.B).length===0){
+          const alt=M.OBSTACLES.find(o=>o.id!==(slots.A.terrainId||'curve'));
+          if(alt)slots.B.terrainId=alt.id;
+        }
+        slots.B.position=M.syncPositionAcrossTerrains(slots.A,slots.B);
       }else{
+        slots.B.terrainId=slots.A.terrainId;
         slots.B.curvature=slots.A.curvature;
         slots.B.position=slots.A.position;
       }
@@ -568,8 +711,43 @@
   bindCanvasDrag(dom.svgB);
 
   function stop(){if(animation!==null)cancelAnimationFrame(animation);animation=null;previousTime=null;dom.play.textContent='沿坡演示';dom.play.setAttribute('aria-pressed','false');}
-  function tick(time){if(previousTime!==null){const delta=Math.min(time-previousTime,80)/1000;dom.position.value=Math.min(.8,Number(dom.position.value)+delta*.16);update();}previousTime=time;if(Number(dom.position.value)>=.8){stop();return;}animation=requestAnimationFrame(tick);}
-  dom.play.addEventListener('click',()=>{if(animation!==null){stop();return;}if(Number(dom.position.value)>=.8)dom.position.value=-1.5;dom.play.textContent='暂停演示';dom.play.setAttribute('aria-pressed','true');previousTime=null;animation=requestAnimationFrame(tick);});
+  function advancePosition(pos,step,range){
+    const span=range.max-range.min||1;
+    let next=pos+step;
+    if(next>range.max)next=range.min+((next-range.min)%span);
+    return next;
+  }
+  function tick(time){
+    const range=activePlayRange(activeSlot);
+    const speed=BASE_PLAY_SPEED*playSpeed;
+    if(previousTime!==null){
+      const delta=Math.min(time-previousTime,80)/1000;
+      const step=delta*speed;
+      dom.position.value=String(advancePosition(Number(dom.position.value),step,range));
+      update();
+    }
+    previousTime=time;
+    animation=requestAnimationFrame(tick);
+  }
+  dom.play.addEventListener('click',()=>{
+    if(animation!==null){stop();return;}
+    const range=activePlayRange(activeSlot);
+    const cur=Number(dom.position.value);
+    if(cur<range.min||cur>=range.max)dom.position.value=String(range.min);
+    dom.play.textContent='暂停演示';dom.play.setAttribute('aria-pressed','true');previousTime=null;animation=requestAnimationFrame(tick);
+  });
+  dom.playSpeed.addEventListener('change',()=>{
+    const v=Number(dom.playSpeed.value);
+    if(Number.isFinite(v)&&v>0)playSpeed=v;
+  });
+  $('obstacle-options').addEventListener('change',e=>{
+    if(e.target&&e.target.name==='terrain-mode'){
+      stop();
+      syncTerrainUI(e.target.value,true);
+      cameraKey=null;
+      update();
+    }
+  });
   dom.form.addEventListener('submit',e=>e.preventDefault());
   dom.form.addEventListener('input',()=>{stop();cancelAnimationFrame(raf);raf=requestAnimationFrame(update);});
   dom.form.addEventListener('change',()=>{stop();cancelAnimationFrame(raf);update();});
@@ -580,8 +758,137 @@
   for(const [id,delta]of [['curvature-minus',-.0001],['curvature-plus',.0001]])$(id).addEventListener('click',()=>{stop();$('curvature-input').value=f(Math.max(0,Math.min(1,($('curvature-input').valueAsNumber||0)+delta)),8);syncCurvature('number');update();});
   $('flat').addEventListener('click',()=>{stop();$('curvature-input').value=0;syncCurvature('number');update();});
   $('reference-curve').addEventListener('click',()=>{stop();$('curvature-input').value=f(1/(1.8*($('wheelbase').valueAsNumber||80)),8);syncCurvature('number');update();});
-  $('reset').addEventListener('click',()=>{stop();setDefaults();});
-  dom.compareToggle.addEventListener('click',toggleCompareMode);
+  function hideSuggestion(){
+    suggestionState=null;
+    dom.suggestCard.hidden=true;
+    dom.suggestCard.replaceChildren();
+  }
+  function renderSuggestionCard(){
+    if(!suggestionState)return;
+    const {result,selectedRank}=suggestionState;
+    const plan=result.top3.find(p=>p.rank===selectedRank)||result.top3[0];
+    if(!plan)return;
+    const pct=v=>`${Math.round(v*100)}%`;
+    const leftName=M.describeTerrain(slots.A),rightName=M.describeTerrain(slots.B);
+    const rGapNote=plan.metrics.right.ratio===0&&Number.isFinite(plan.metrics.right.minGap)?` · 最小间隙 ${f(plan.metrics.right.minGap,2)} mm`:'';
+    const tabsHtml=result.top3.map(p=>{
+      const active=p.rank===plan.rank;
+      return `<button type="button" class="suggest-tab${active?' is-active':''}" data-suggest-rank="${p.rank}" aria-pressed="${active?'true':'false'}">
+        <span class="suggest-tab-head"><span>Top ${p.rank} · ${p.tag}</span><span class="suggest-tab-tag">${active?'已生效':'点击切换'}</span></span>
+        <span class="suggest-tab-metrics">左 ${pct(p.metrics.left.ratio)}（${Math.round(p.metrics.left.contactLength)}mm） / 右 ${pct(p.metrics.right.ratio)}（${Math.round(p.metrics.right.contactLength)}mm）</span>
+      </button>`;
+    }).join('');
+    const renderSpecRows=items=>items.map(item=>`
+      <div class="suggest-spec-row">
+        <span class="suggest-spec-name"><span class="spec-badge ${item.enabled?'on':'off'}">${item.enabled?'启用':'关闭'}</span>${item.name}</span>
+        <span class="suggest-spec-val">${item.summary}</span>
+      </div>`).join('');
+    const chipsHtml=plan.changes.length
+      ?plan.changes.map(c=>`<span class="diff-chip">${c}</span>`).join('')
+      :'<span class="diff-chip">与建议前一致</span>';
+    const statsText=result.searchStats?`已遍历 ${result.searchStats.topologiesEvaluated} 种组合（${result.searchStats.candidatesEvaluated} 次方案评估）`:'';
+    dom.suggestCard.innerHTML=`
+      <div class="suggest-head">
+        <strong>自适应设定建议 · 已自动应用 Top ${plan.rank}</strong>
+        <span class="suggest-goal">目标：左侧多接触刹车 · 右侧少/不接触刹车</span>
+      </div>
+      ${result.identicalTerrains?`<p class="hint" style="margin:0">提示：当前两侧坡面相同，建议在左侧「01 / 坡面与难点」切换不同坡道后再重新生成。</p>`:''}
+      <div class="suggest-tabs" role="group" aria-label="最优 Top 3 方案">${tabsHtml}</div>
+      <div class="suggest-metrics">
+        <div class="suggest-side is-left"><span>左侧 · ${leftName}（希望多接触）</span><b>刹车接触 ${pct(result.before.left.ratio)} → ${pct(plan.metrics.left.ratio)}（约 ${f(plan.metrics.left.contactLength,0)} / ${f(plan.metrics.left.totalLength,0)} mm）</b></div>
+        <div class="suggest-side is-right"><span>右侧 · ${rightName}（希望少/不接触）</span><b>刹车接触 ${pct(result.before.right.ratio)} → ${pct(plan.metrics.right.ratio)}（约 ${f(plan.metrics.right.contactLength,0)} mm${rGapNote}）</b></div>
+      </div>
+      <div class="suggest-spec-grid">
+        <div class="suggest-spec-box"><h3>刹车海绵设定（位置 · 长度 · 薄厚）</h3>${renderSpecRows(plan.structured.brakes)}</div>
+        <div class="suggest-spec-box"><h3>蛙腿导轮设定（有无 · 规格 · 距轴位置）</h3>${renderSpecRows(plan.structured.frogs)}</div>
+      </div>
+      <p class="suggest-reason"><span>${plan.structured.reason}</span><span class="hint">${statsText}</span></p>
+      <div class="suggest-actions">
+        <div class="suggest-changes"><span class="hint">相对原车况调整：</span>${chipsHtml}</div>
+        <div class="suggest-actions-btns">
+          <button type="button" class="suggest-revert" data-action="revert-suggest">恢复建议前</button>
+          <button type="button" class="suggest-close" data-action="close-suggest">收起面板</button>
+        </div>
+      </div>`;
+    dom.suggestCard.hidden=false;
+  }
+  function applySuggestedPlan(rank){
+    if(!suggestionState)return;
+    const plan=suggestionState.result.top3.find(p=>p.rank===rank)||suggestionState.result.top3[0];
+    if(!plan)return;
+    suggestionState.selectedRank=plan.rank;
+    copyVehicleSetup(plan.cfg,slots.A);
+    if(slots.B)copyVehicleSetup(plan.cfg,slots.B);
+    applyConfigToForm(slots[activeSlot]);
+    cameraKey=null;
+    const r=activePlayRange(activeSlot);
+    dom.position.value=String(r.min);
+    update();
+    renderSuggestionCard();
+    dom.dragStatus.textContent=`已应用 Top ${plan.rank} 设定（${plan.tag}）`;
+  }
+  function runSuggestion(){
+    stop();
+    if(!compareMode||compareKind!=='ramps'||compareView!=='split'){
+      compareKind='ramps';
+      compareView='split';
+      if(!compareMode){
+        toggleCompareMode();
+      }else{
+        const other=activeSlot==='A'?'B':'A';
+        if(!slots[other])slots[other]=M.clone(slots[activeSlot]);
+        copyVehicleSetup(slots[activeSlot],slots[other]);
+        if(M.diffTerrains(slots.A,slots.B).length===0){
+          const alt=M.OBSTACLES.find(o=>o.id!==(slots[activeSlot].terrainId||'curve'));
+          if(alt)slots[other].terrainId=alt.id;
+        }
+        slots[other].position=M.syncPositionAcrossTerrains(slots[activeSlot],slots[other]);
+        cameraKey=null;
+        update();
+      }
+    }
+    const backupA=M.clone(slots.A),backupB=slots.B?M.clone(slots.B):null;
+    dom.suggestBtn.disabled=true;
+    dom.suggestBtn.textContent='遍历计算中…';
+    setTimeout(()=>{
+      try{
+        const res=M.suggestBrakeFrogSetup(slots.A,slots.B);
+        suggestionState={result:res,selectedRank:1,backupA,backupB};
+        applySuggestedPlan(1);
+      }finally{
+        dom.suggestBtn.disabled=false;
+        dom.suggestBtn.textContent='设定建议';
+      }
+    },16);
+  }
+  dom.suggestBtn.addEventListener('click',runSuggestion);
+  dom.suggestCard.addEventListener('click',e=>{
+    const rankBtn=e.target&&e.target.closest('[data-suggest-rank]');
+    if(rankBtn){
+      applySuggestedPlan(Number(rankBtn.getAttribute('data-suggest-rank')));
+      return;
+    }
+    const btn=e.target&&e.target.closest('[data-action]');
+    if(!btn)return;
+    const action=btn.getAttribute('data-action');
+    if(action==='close-suggest'){
+      dom.suggestCard.hidden=true;
+      return;
+    }
+    if(action==='revert-suggest'&&suggestionState){
+      slots.A=M.clone(suggestionState.backupA);
+      slots.B=suggestionState.backupB?M.clone(suggestionState.backupB):null;
+      applyConfigToForm(slots[activeSlot]);
+      cameraKey=null;
+      hideSuggestion();
+      update();
+      dom.dragStatus.textContent='已恢复建议前设定';
+    }
+  });
+  $('reset').addEventListener('click',()=>{stop();hideSuggestion();setDefaults();});
+  dom.compareToggle.addEventListener('click',()=>{if(compareMode)hideSuggestion();toggleCompareMode();});
+  dom.kindBtnCars.addEventListener('click',()=>setCompareKind('cars'));
+  dom.kindBtnRamps.addEventListener('click',()=>setCompareKind('ramps'));
   dom.slotBtnA.addEventListener('click',()=>{stop();setActiveSlot('A');});
   dom.slotBtnB.addEventListener('click',()=>{stop();setActiveSlot('B');});
   dom.figureA.addEventListener('click',()=>{if(compareMode&&compareView==='split'&&activeSlot!=='A'){stop();setActiveSlot('A');}});
@@ -616,6 +923,6 @@
   ro.observe(dom.svg);
   ro.observe(dom.svgB);
 
-  window.getRampSimulation=()=>last?M.clone({cfg:last.cfg,pose:last.pose,wheels:last.wheels,segments:last.segments,polygons:last.polygons,minimumGap:last.minimumGap,camera,compareMode,activeSlot,compareView}):null;
+  window.getRampSimulation=()=>last?M.clone({cfg:last.cfg,pose:last.pose,wheels:last.wheels,segments:last.segments,polygons:last.polygons,minimumGap:last.minimumGap,camera,compareMode,compareKind,activeSlot,compareView,playSpeed}):null;
   setDefaults();
 })();
