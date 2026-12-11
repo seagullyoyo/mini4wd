@@ -6,6 +6,7 @@ Page({
     currentUser: {},
     users: [],
     motorCount: 0,
+    raceRecordCount: 0,
     roadbookCount: 0,
     backupBusy: false,
     backupChanged: true,
@@ -25,6 +26,7 @@ Page({
         initial: String(user.name || "M").slice(0, 1),
       })),
       motorCount: storage.getMotorState().motors.length,
+      raceRecordCount: storage.getRaceState().records.length,
       roadbookCount: storage.getRoadbooks().length,
       backupChanged: status.changed,
       backupStatus: status.error || (status.exportedAt ? "最近导出：" + new Date(status.exportedAt).toLocaleString("zh-CN") + (status.changed ? " · 有更新待备份" : "") : "尚未导出文件备份"),
@@ -40,11 +42,64 @@ Page({
       success: (result) => {
         if (!result.confirm) return;
         try {
-          storage.addUser(result.content);
+          const user = storage.addUser(result.content);
+          const app = typeof getApp === "function" ? getApp() : null;
+          if (app && app.globalData) app.globalData.activeUser = user;
           this.refresh();
           wx.showToast({ title: "已切换到新用户", icon: "success" });
         } catch (error) {
           wx.showToast({ title: error.message || "创建失败", icon: "none" });
+        }
+      },
+    });
+  },
+
+  manageUser(event) {
+    const id = event.currentTarget.dataset.id;
+    const target = (this.data.users || []).find((u) => u.id === id);
+    if (!target) return;
+    const canDelete = (this.data.users || []).length > 1;
+    const itemList = canDelete ? ["修改昵称", "删除此本地用户"] : ["修改昵称"];
+    wx.showActionSheet({
+      itemList,
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.showModal({
+            title: "修改用户昵称",
+            editable: true,
+            content: target.name,
+            placeholderText: "输入新昵称",
+            success: (modalRes) => {
+              if (!modalRes.confirm) return;
+              try {
+                const updated = storage.renameUser(id, modalRes.content);
+                const app = typeof getApp === "function" ? getApp() : null;
+                if (app && app.globalData && this.data.currentUser.id === id) app.globalData.activeUser = updated;
+                this.refresh();
+                wx.showToast({ title: "昵称已更新", icon: "success" });
+              } catch (err) {
+                wx.showToast({ title: err.message || "修改失败", icon: "none" });
+              }
+            },
+          });
+        } else if (res.tapIndex === 1 && canDelete) {
+          wx.showModal({
+            title: "删除本地用户",
+            content: "确定删除“" + target.name + "”及其名下的马达、成绩和模拟配置吗？删除前建议先导出备份文件。",
+            confirmColor: "#e58f84",
+            success: (modalRes) => {
+              if (!modalRes.confirm) return;
+              try {
+                const active = storage.deleteUser(id);
+                const app = typeof getApp === "function" ? getApp() : null;
+                if (app && app.globalData) app.globalData.activeUser = active;
+                this.refresh();
+                wx.showToast({ title: "已删除该用户", icon: "none" });
+              } catch (err) {
+                wx.showToast({ title: err.message || "删除失败", icon: "none" });
+              }
+            },
+          });
         }
       },
     });
@@ -172,7 +227,14 @@ Page({
     });
   },
 
+  openTool(event) {
+    const { url, tab } = event.currentTarget.dataset || {};
+    if (!url) return;
+    if (tab === "1") wx.switchTab({ url });
+    else wx.navigateTo({ url });
+  },
+
   showSlowMotion() {
-    wx.switchTab({ url: "/pages/reserved/index" });
+    wx.navigateTo({ url: "/pages/slow-motion/index" });
   },
 });

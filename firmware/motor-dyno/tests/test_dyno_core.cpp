@@ -1,106 +1,114 @@
-#include <cassert>
-#include <cstdio>
-#include <cstring>
 #include "dyno_core.h"
 
-int main() {
-  using namespace dyno;
+#include <cassert>
+#include <cstdio>
 
-  // 1. RPM calculation
-  assert(computeRpm(50, 100, 1) == 30000);
-  assert(computeRpm(100, 100, 2) == 30000);
-  assert(computeRpm(0, 100, 1) == 0);
-  assert(computeRpm(50, 0, 1) == 0);
+namespace {
 
-  // 2. Full automated 6s run: Idle -> Unloaded (3s) -> Loaded (3s) -> Done
-  DynoEngine eng;
+void checkFraming(const dyno::Snapshot& s, uint8_t seq) {
+  uint8_t pkts[dyno::kPacketCount][20]{};
+  dyno::encodePackets(s, seq, pkts);
+
+  uint8_t joined[dyno::kSnapshotBytes]{};
+  for (uint8_t i = 0; i < dyno::kPacketCount; ++i) {
+    assert(pkts[i][0] == dyno::kMagic);
+    assert(pkts[i][1] == dyno::kVersion);
+    assert(pkts[i][2] == seq);
+    assert(pkts[i][3] == i);
+    std::memcpy(joined + i * 16, pkts[i] + 4, 16);
+  }
+  assert(dyno::crc32(joined, 60) == dyno::readU32(joined + 60));
+}
+
+// Unified Step 1: 4x pulse consistency (0..2.25s) -> seamless steady cruise (2.4..9.0s) -> single coast + BEMF.
+void testUnifiedUnloadedPipeline() {
+  dyno::DynoEngine eng;
+  const uint8_t startCmd[16] = {dyno::kMagic, dyno::kVersion,
+                                static_cast<uint8_t>(dyno::CommandOp::StartUnloaded),
+                                0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0};
+  assert(eng.handleCommand(startCmd, sizeof(startCmd), 1000));
+  assert(eng.snapshot().state == dyno::State::Unloaded);
+  assert(eng.snapshot().commandId == 7);
+
+  const uint16_t peaks[4] = {31800, 31850, 31790, 31830};  // spread = 60 RPM
+  for (uint32_t t = 100; t <= dyno::kUnloadedDurationMs; t += 100) {
+    eng.update(1000 + t);
+    const bool on = eng.motorActive();
+    const uint8_t cycle = t < dyno::kPulseWindowEndMs ? static_cast<uint8_t>(t / dyno::kPulseCycleMs) : 3;
+    const uint16_t rpm = t < dyno::kPulseWindowEndMs ? (on ? peaks[cycle] : 29400) : 31820;
+    dyno::Sample s{};
+    s.rpm = s.instRpm = rpm;
+    s.currentMa = on ? 590 : 0;
+    s.voltageMv = 3000;
+    s.vibrationCg = 14;
+    s.revJitterRpm = 28;
+    s.bemfMv = eng.bemfWindow(1000 + t) ? 2680 : 0;
+    s.inaOk = s.imuOk = true;
+    eng.tick(1000 + t, s);
+  }
+
+  // At 9.0s power cuts once into Coast; pulse spread & steady readings are already locked
+  assert(eng.snapshot().state == dyno::State::Coast);
   assert(!eng.motorActive());
-  assert(!eng.loadActive());
-  assert(eng.start(1000, 42));
-  assert(eng.snapshot().state == State::Unloaded);
-  assert(eng.motorActive());
-  assert(!eng.loadActive());
+  assert(eng.snapshot().pulseCyclesDone == 4);
+  assert(eng.snapshot().pulseSpreadRpm == 60);
+  assert(eng.snapshot().unloadedRpm == 31820);
+  assert(eng.snapshot().unloadedCurrentMa == 590);
+  assert(eng.snapshot().steadyVibCg == 14);
+  assert(eng.snapshot().revJitterRpm == 28);
 
-  // Ramp-up sample (before 1800ms settle) should not pollute steady-state average
-  eng.tick(1500, {15000, 400, 3000, true});
-  eng.tick(3000, {32000, 620, 3002, true});
-  eng.tick(3500, {32200, 640, 3004, true});
-  // Complete unloaded phase at t = 4000ms
-  eng.tick(4000, {32100, 630, 3000, true});
-  assert(eng.snapshot().state == State::Loaded);
-  assert(eng.motorActive());
+  // Coast from 31,820 down to 4,000 RPM across 1.6s while sampling zero-current BEMF (90.0 mV/kRPM)
+  const uint32_t coastStart = 1000 + dyno::kUnloadedDurationMs;
+  for (uint32_t dt = 100; dt <= 2000; dt += 100) {
+    const uint16_t rpm = static_cast<uint16_t>(31820 - dt * 15);
+    dyno::Sample s{};
+    s.rpm = s.instRpm = rpm;
+    s.inaOk = s.imuOk = true;
+    if (eng.bemfWindow(coastStart + dt) && rpm >= dyno::kBemfMinRpm) {
+      s.bemfMv = static_cast<uint16_t>((static_cast<uint32_t>(rpm) * 90u) / 1000u);
+    }
+    eng.tick(coastStart + dt, s);
+    if (eng.snapshot().state == dyno::State::Done) break;
+  }
+
+  const auto& done = eng.snapshot();
+  assert(done.state == dyno::State::Done);
+  assert(done.coastMs >= 1300 && done.coastMs <= 1400);
+  assert(done.magnetKeDeci >= 895 && done.magnetKeDeci <= 915);
+  checkFraming(done, 1);
+
+  // Starting Step 2 (Loaded) increments runId and clears previous run fields cleanly
+  assert(eng.start(dyno::State::Loaded, 20000, 8));
+  assert(eng.snapshot().runId == 2);
+  assert(eng.snapshot().unloadedRpm == 0);
   assert(eng.loadActive());
-  assert(eng.snapshot().unloadedRpm == 32100);
-  assert(eng.snapshot().unloadedCurrentMa == 630);
+  assert(eng.loadPwmPct() == dyno::kMidLoadPwmPct);
 
-  // Loaded phase: settle + steady samples
-  eng.tick(4500, {29000, 1100, 2995, true});
-  eng.tick(6000, {26000, 1340, 2998, true});
-  eng.tick(6500, {26200, 1360, 3002, true});
-  eng.tick(7000, {26100, 1350, 3000, true});
-  assert(eng.snapshot().state == State::Done);
-  assert(!eng.motorActive());
-  assert(!eng.loadActive());
-  assert(eng.snapshot().loadedRpm == 26100);
-  assert(eng.snapshot().loadedCurrentMa == 1350);
-  assert(eng.snapshot().voltageMv == 3000);
-  assert(eng.snapshot().progress == 100);
-
-  // 3. BLE 2-packet framing + CRC-32 integrity
-  uint8_t p0[20], p1[20], raw[32];
-  encodePackets(eng.snapshot(), 7, p0, p1);
-  assert(p0[0] == kMagic && p0[1] == kVersion && p0[2] == 7 && p0[3] == 0);
-  assert(p1[0] == kMagic && p1[1] == kVersion && p1[2] == 7 && p1[3] == 1);
-  std::memcpy(raw, p0 + 4, 16);
-  std::memcpy(raw + 16, p1 + 4, 16);
-  assert(readU32(raw + 28) == crc32(raw, 28));
-
-  // 4. Command handling (start rejected while running, stop cuts power immediately)
-  uint8_t cmd[16] = {};
-  cmd[0] = kMagic;
-  cmd[1] = kVersion;
-  cmd[2] = static_cast<uint8_t>(CommandOp::Start);
-  writeU32(cmd + 12, 99);
-  assert(eng.handleCommand(cmd, sizeof(cmd), 8000));
-  assert(eng.snapshot().state == State::Unloaded);
-  assert(eng.snapshot().commandId == 99);
-
-  // Second start while running -> Rejected
-  writeU32(cmd + 12, 100);
-  assert(eng.handleCommand(cmd, sizeof(cmd), 8100));
-  assert(eng.snapshot().result == CommandResult::Rejected);
-  assert(eng.motorActive());
-
-  // Stop command -> cuts motor immediately
-  cmd[2] = static_cast<uint8_t>(CommandOp::Stop);
-  writeU32(cmd + 12, 101);
-  assert(eng.handleCommand(cmd, sizeof(cmd), 8200));
-  assert(eng.snapshot().state == State::Idle);
-  assert(!eng.motorActive());
-  assert(!eng.loadActive());
-
-  // 5. Manual separate single-phase unloaded & loaded runs (no MOSFET)
-  cmd[2] = static_cast<uint8_t>(CommandOp::StartUnloaded);
-  writeU32(cmd + 12, 102);
-  assert(eng.handleCommand(cmd, sizeof(cmd), 10000));
-  assert(eng.snapshot().state == State::Unloaded);
-  eng.tick(11000, {33000, 650, 3000, true});
-  eng.tick(12000, {33200, 670, 3000, true});
-  assert(eng.snapshot().state == State::Done);
-  assert(eng.snapshot().unloadedRpm == 33100);
-  assert(eng.snapshot().unloadedCurrentMa == 660);
-
-  cmd[2] = static_cast<uint8_t>(CommandOp::StartLoaded);
-  writeU32(cmd + 12, 103);
-  assert(eng.handleCommand(cmd, sizeof(cmd), 13000));
-  assert(eng.snapshot().state == State::Loaded);
-  eng.tick(14000, {27000, 1400, 2998, true});
-  eng.tick(15000, {27200, 1420, 3002, true});
-  assert(eng.snapshot().state == State::Done);
-  assert(eng.snapshot().unloadedRpm == 33100); // preserved!
+  for (uint32_t t = 100; t <= dyno::kLoadedTotalMs; t += 100) {
+    const bool heavy = t >= dyno::kLoadedStageSwitchMs;
+    dyno::Sample s{};
+    s.rpm = s.instRpm = heavy ? 23300 : 27100;
+    s.currentMa = heavy ? 3850 : 2240;
+    s.voltageMv = 2990;
+    s.inaOk = true;
+    eng.tick(20000 + t, s);
+  }
+  assert(eng.snapshot().state == dyno::State::Done);
   assert(eng.snapshot().loadedRpm == 27100);
-  assert(eng.snapshot().loadedCurrentMa == 1410);
+  assert(eng.snapshot().heavyRpm == 23300);
+  checkFraming(eng.snapshot(), 2);
 
-  std::printf("test_dyno_core: ALL PASSED\n");
+  // Reset clears readings while preserving runId monotonicity
+  eng.reset(9);
+  assert(eng.snapshot().state == dyno::State::Idle);
+  assert(eng.snapshot().runId == 2);
+  assert(eng.snapshot().loadedRpm == 0);
+}
+
+}  // namespace
+
+int main() {
+  testUnifiedUnloadedPipeline();
+  std::puts("test_dyno_core v3 (unified pipeline): ALL PASSED");
   return 0;
 }

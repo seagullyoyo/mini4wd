@@ -41,7 +41,10 @@ function setup() {
   vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/storage.js'), 'utf8'), { wx, module: storeModule });
   const store = storeModule.exports;
   const backupModule = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/motor-backup.js'), 'utf8'), { require() { return store; }, module: backupModule });
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/motor-backup.js'), 'utf8'), {
+    require(name) { return name.endsWith('/motor-fields') ? require(path.join(root, 'utils/motor-fields.js')) : store; },
+    module: backupModule,
+  });
   const backup = backupModule.exports;
   let page;
   vm.runInNewContext(fs.readFileSync(path.join(root, 'pages/mine/index.js'), 'utf8'), {

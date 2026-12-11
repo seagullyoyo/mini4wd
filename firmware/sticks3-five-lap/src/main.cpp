@@ -299,7 +299,7 @@ static void draw(uint32_t now) {
     canvas.drawRoundRect(8, 46, 224, 43, 5, accent);
     canvas.setFont(&fonts::efontCN_16); canvas.setTextDatum(MC_DATUM);
     canvas.setTextColor(white); canvas.drawString("松开电源键关机", 120, 67);
-  } else if (!powerKeyConfigured) {
+  } else if (!powerKeyConfigured && !historyError && history.count < HistoryStore::Capacity) {
     canvas.fillRect(0, 0, 186, 15, bg); canvas.setFont(&fonts::efontCN_12);
     canvas.setTextDatum(TL_DATUM); canvas.setTextColor(0xFBA8);
     canvas.drawString("电源键配置失败", 3, 1);

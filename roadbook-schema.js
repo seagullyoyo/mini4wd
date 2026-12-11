@@ -1,4 +1,35 @@
 (() => {
+  const PIECE_TYPES = [
+    "start",
+    "finish",
+    "straight",
+    "curve",
+    "digital_curve",
+    "bank_30",
+    "bank_45",
+    "bank_60",
+    "mantou",
+    "dragon_back",
+    "saddle_up_9",
+    "saddle_down_9",
+    "saddle_up_11",
+    "saddle_down_11",
+    "saddle_xl",
+    "ab",
+    "ba",
+    "big_ab",
+    "big_ba",
+    "wave_3d",
+    "wave_2d",
+    "lane_changer",
+  ];
+  const PIECE_FRACTIONS = ["1", "3/4", "1/2", "1/4"];
+  const PIECE_DIRS = ["none", "left", "right"];
+  const CURVE_PIECE_SET = new Set(["curve", "digital_curve", "bank_30", "bank_45", "bank_60"]);
+  const PIECE_TYPE_SET = new Set(PIECE_TYPES);
+  const PIECE_FRACTION_SET = new Set(PIECE_FRACTIONS);
+  const PIECE_DIR_SET = new Set(PIECE_DIRS);
+
   const point = {
     type: "object",
     properties: {
@@ -86,9 +117,49 @@
       },
       defensive: route,
       aggressive: route,
+      track3d: {
+        type: "object",
+        properties: {
+          closedLoop: { type: "boolean" },
+          startHeadingDeg: { type: "number", minimum: -180, maximum: 360 },
+          pieces: {
+            type: "array",
+            maxItems: 160,
+            items: {
+              type: "object",
+              properties: {
+                pieceType: { type: "string", enum: PIECE_TYPES },
+                fraction: { type: "string", enum: PIECE_FRACTIONS },
+                dir: { type: "string", enum: PIECE_DIRS },
+                label: { type: "string" },
+              },
+              required: ["pieceType", "fraction", "dir"],
+            },
+          },
+        },
+        required: ["closedLoop", "pieces"],
+      },
     },
     required: ["overview", "directionEvidence", "start", "finish", "laneOrder", "segments", "longestStraightSegmentId", "dangerousSegmentIds", "cutInSegmentIds", "uncertainAreas", "defensive", "aggressive"],
   };
+
+  function clampNumber(value, min, max, fallback) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(min, Math.min(max, num));
+  }
+
+  function normalizeFraction(raw) {
+    const str = String(raw == null ? "1" : raw).trim();
+    if (PIECE_FRACTION_SET.has(str)) return str;
+    const num = Number(str);
+    if (Number.isFinite(num)) {
+      if (num <= 0.31) return "1/4";
+      if (num <= 0.62) return "1/2";
+      if (num <= 0.87) return "3/4";
+    }
+    return "1";
+  }
 
   function validateAnalysis(data) {
     if (!data || !Array.isArray(data.segments) || !data.defensive || !data.aggressive) {
@@ -118,10 +189,40 @@
       .filter((item) => item && segmentIds.has(item.segmentId));
     if (!segmentIds.has(data.longestStraightSegmentId)) data.longestStraightSegmentId = "";
     data.laneOrder = Array.isArray(data.laneOrder) ? data.laneOrder.slice(0, 5).map((value) => String(value).slice(0, 60)) : [];
+
+    if (data.track3d && Array.isArray(data.track3d.pieces)) {
+      const pieces = data.track3d.pieces
+        .filter((item) => item && typeof item === "object")
+        .slice(0, 160)
+        .map((item) => {
+          const pieceType = PIECE_TYPE_SET.has(item.pieceType) ? item.pieceType : "straight";
+          const fraction = normalizeFraction(item.fraction);
+          let dir = PIECE_DIR_SET.has(item.dir) ? item.dir : "none";
+          if (CURVE_PIECE_SET.has(pieceType) && dir === "none") dir = "right";
+          if (!CURVE_PIECE_SET.has(pieceType)) dir = "none";
+          return {
+            pieceType,
+            fraction,
+            dir,
+            ...(item.label ? { label: String(item.label).slice(0, 40) } : {}),
+          };
+        });
+      if (pieces.length >= 2) {
+        data.track3d = {
+          closedLoop: Boolean(data.track3d.closedLoop),
+          startHeadingDeg: clampNumber(data.track3d.startHeadingDeg, -180, 360, 0),
+          pieces,
+        };
+      } else {
+        delete data.track3d;
+      }
+    } else if (data.track3d !== undefined) {
+      delete data.track3d;
+    }
     return data;
   }
 
-  const api = { schema, validateAnalysis };
+  const api = { PIECE_TYPES, PIECE_FRACTIONS, PIECE_DIRS, schema, validateAnalysis };
   globalThis.Mini4wdRoadbookSchema = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

@@ -1,6 +1,6 @@
 page { min-height: 100%; background: #0b1116; color: #dce6df; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 28rpx; line-height: 1.5; }
 view, text, button, input, textarea, picker, scroll-view, label { box-sizing: border-box; }
-button.ui-button { display: flex; align-items: center; justify-content: center; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font-family: inherit; font-size: inherit; font-weight: 400; line-height: 1.35; text-align: center; white-space: normal; }
+button.ui-button { display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font-family: inherit; font-size: inherit; font-weight: 400; line-height: 1.35; text-align: center; white-space: normal; }
 button.ui-button::after { border: 0; }
 button.ui-button[disabled] { opacity: .4; }
 .app-page { min-height: 100vh; padding: 28rpx 24rpx calc(36rpx + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 5% 0%, rgba(115,217,208,.08), transparent 38%), #0b1116; }

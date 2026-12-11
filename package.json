@@ -2,10 +2,14 @@
   "name": "mini4wd-kit",
   "private": true,
   "scripts": {
+    "sync:cores": "cp ramp-simulator/ramp-sim-core.js wechat-miniprogram/utils/ramp-sim-core.js && cp corner-simulator/corner-sim-core.js wechat-miniprogram/utils/corner-sim-core.js",
     "build:roadbook-knowledge": "node scripts/build-roadbook-knowledge.mjs",
-    "dev": "npm run build:roadbook-knowledge && wrangler dev",
-    "deploy": "npm run build:roadbook-knowledge && wrangler deploy",
-    "test": "node --test tests/*.test.cjs"
+    "api": "npm run sync:cores && npm run build:roadbook-knowledge && node server.js",
+    "dev": "npm run sync:cores && npm run build:roadbook-knowledge && wrangler dev",
+    "deploy": "npm run sync:cores && npm run build:roadbook-knowledge && wrangler deploy",
+    "pretest": "npm run sync:cores",
+    "test": "node --test tests/*.test.cjs",
+    "push": "node scripts/git-upload.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.36.0"

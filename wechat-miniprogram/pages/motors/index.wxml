@@ -1,166 +1,628 @@
 <view class="app-page motors-page">
+  <!-- Top Telemetry Overview & Quick Status Filters -->
   <view class="inventory-panel">
-    <button class="ui-button inventory-total" data-filter="all" bindtap="setFilter" aria-label="显示全部马达" size="mini" hover-class="button-hover"><text class="inventory-unit">{{showCategoryFolders ? '共' : selectedCategoryLabel}}</text><text class="inventory-number">{{displayTotalCount}}</text><text class="inventory-unit">颗马达</text></button>
-    <button class="ui-button due-link {{displayDueCount ? 'has-due' : ''}}" bindtap="toggleDue" size="mini" hover-class="button-hover"><text class="due-led"></text>待清洗 {{displayDueCount}} <text class="due-chevron">{{statusFilter === 'due' ? '✓' : '›'}}</text></button>
-  </view>
-
-  <view class="toolbar">
-    <button class="ui-button quiet-button finder-button" bindtap="openFinder" size="mini" hover-class="button-hover"><view class="finder-icon"><view class="finder-icon-ring"></view><view class="finder-icon-handle"></view></view><text>选马达</text></button>
-    <button class="ui-button primary-button add-button" bindtap="openCreate" size="mini" hover-class="button-hover">＋ 新增马达</button>
-  </view>
-
-  <view wx:if="{{showCategoryFolders && categoryFolders.length}}" class="category-folders">
-    <view class="category-folders-hint">选择品类，查看马达</view>
-    <view class="category-folder-grid">
-      <button wx:for="{{categoryFolders}}" wx:key="category" class="ui-button category-folder" data-category="{{item.category}}" bindtap="openCategory" hover-class="button-hover">
-        <view class="category-folder-icon"></view>
-        <view class="category-folder-copy"><text class="category-folder-name">{{item.label}}</text><text>{{item.totalCount}} 颗<text wx:if="{{item.dueCount}}"> · 待清洗 {{item.dueCount}}</text></text><text wx:if="{{searchText || statusFilter !== 'all'}}" class="category-match-count">匹配 {{item.matchingCount}} 颗</text></view>
-        <text class="category-folder-arrow">›</text>
+    <button class="ui-button inventory-total" data-filter="all" bindtap="setFilter" aria-label="显示全部马达" size="mini" hover-class="button-hover">
+      <text class="inventory-unit">{{selectedCategory === null ? '共' : selectedCategoryLabel}}</text>
+      <text class="inventory-number">{{displayTotalCount}}</text>
+      <text class="inventory-unit">颗马达</text>
+    </button>
+    <view class="inventory-pills">
+      <button wx:if="{{displayMarkedCount || statusFilter === 'marked'}}" class="ui-button mark-filter-pill {{statusFilter === 'marked' ? 'is-active' : ''}}" bindtap="toggleMarkedFilter" size="mini" hover-class="button-hover">
+        <text class="mark-star">★</text>
+        <text>标记 {{displayMarkedCount}}</text>
+      </button>
+      <button class="ui-button due-link {{displayDueCount ? 'has-due' : ''}} {{statusFilter === 'due' ? 'is-active' : ''}}" bindtap="toggleDue" size="mini" hover-class="button-hover">
+        <text class="due-led"></text>
+        <text>待清洗 {{displayDueCount}}</text>
       </button>
     </view>
   </view>
-  <view wx:if="{{!showCategoryFolders}}" class="category-navigation"><button class="ui-button category-back" bindtap="showCategories" aria-label="返回马达品类" size="mini">‹ 马达品类</button><view class="view-mode-actions"><button class="ui-button view-mode-button sort-button" bindtap="openSortPicker" aria-label="选择排序方式" size="mini" hover-class="button-hover">⇅</button><button class="ui-button view-mode-button" bindtap="toggleViewMode" aria-label="{{viewMode === 'grid' ? '切换列表模式' : '切换缩略图模式'}}" size="mini" hover-class="button-hover">{{viewMode === 'grid' ? '☷' : '▦'}}</button></view></view>
 
-  <view wx:if="{{!showCategoryFolders && visibleMotors.length && viewMode === 'list'}}" class="motor-list">
-    <view class="swipe-instruction"><text>右滑删除 · 左滑查看标定历史</text></view>
-    <view wx:for="{{visibleMotors}}" wx:key="id" class="motor-swipe" data-id="{{item.id}}">
-      <button wx:if="{{swipeId === item.id && swipeOffset > 0}}" class="ui-button swipe-delete" data-id="{{item.id}}" bindtap="deleteMotor" size="mini" hover-class="button-hover"><text>删除</text></button>
-      <view wx:if="{{swipeId === item.id && swipeOffset < 0}}" class="swipe-history"><text>标定历史</text><text class="swipe-action-hint">松开查看</text></view>
-      <view id="motor-card-{{item.id}}" class="motor-card {{item.cleanKey === 'due' ? 'card-due' : ''}} {{swipeDragging && swipeId === item.id ? 'is-dragging' : ''}}" style="left: {{swipeId === item.id ? swipeOffset : 0}}rpx;" data-id="{{item.id}}" bindlongpress="onCardLongPress">
-      <view class="motor-card-head">
-        <view class="motor-ident">
-          <view class="motor-number"><text class="motor-id-label">编号</text><text class="motor-id mono" data-id="{{item.id}}" data-explicit="true" bindtap="toggleHistory">{{item.idText}}</text><text wx:if="{{item.nickname}}" class="motor-nickname">{{item.nickname}}</text></view>
-          <button class="ui-button recalibrate-button" data-id="{{item.id}}" data-explicit="true" bindtap="openEdit" catchlongpress="ignoreCardSwipe" size="mini" hover-class="button-hover">重新标定</button>
+  <!-- Primary Actions -->
+  <view class="toolbar">
+    <button class="ui-button quiet-button finder-button" bindtap="openFinder" size="mini" hover-class="button-hover">
+      <view class="finder-icon"><view class="finder-icon-ring"></view><view class="finder-icon-handle"></view></view>
+      <text>选马达</text>
+    </button>
+    <button class="ui-button primary-button add-button" bindtap="openCreate" size="mini" hover-class="button-hover">＋ 新增马达</button>
+  </view>
+
+  <!-- Horizontal Category Pills + Current Sort Button -->
+  <view wx:if="{{totalCount}}" class="category-navigation">
+    <scroll-view scroll-x="{{true}}" show-scrollbar="{{false}}" class="category-tabs">
+      <view class="category-tabs-track">
+        <view class="category-tab {{selectedCategory === null ? 'is-active' : ''}}" bindtap="showCategories" hover-class="button-hover">
+          <text class="category-tab-name">全部</text>
+          <text class="category-tab-count mono">{{statusFilter === 'all' ? totalCount : matchingTotalCount}}</text>
         </view>
-        <view class="motor-card-actions">
-          <button class="ui-button motor-status-pill pill {{item.cleanKey === 'due' ? 'danger' : 'healthy'}}" data-id="{{item.id}}" bindtap="openStatusPicker" size="mini" hover-class="button-hover">{{item.cleanKey === 'due' ? '待清洗' : '状态良好'}}</button>
-          <button wx:if="{{item.cleanKey === 'due'}}" class="ui-button clean-quick" data-id="{{item.id}}" data-explicit="true" bindtap="markClean" catchlongpress="ignoreCardSwipe" size="mini" hover-class="button-hover" aria-label="标记已清洗">✓</button>
+        <view wx:for="{{categoryFolders}}" wx:key="category" class="category-tab {{selectedCategory === item.category ? 'is-active' : ''}}" data-category="{{item.category}}" bindtap="openCategory" hover-class="button-hover">
+          <text class="category-swatch swatch-{{item.tone}}"></text>
+          <text class="category-tab-name">{{item.label}}</text>
+          <text class="category-tab-count mono">{{statusFilter === 'all' ? item.totalCount : item.matchingCount}}</text>
+          <text wx:if="{{item.dueCount && statusFilter !== 'due'}}" class="category-due-dot"></text>
         </view>
       </view>
-      <view class="motor-gesture-zone" data-id="{{item.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtouchcancel="onCardTouchCancel" bindlongpress="onCardLongPress">
-        <view class="rpm-grid">
-          <view><text class="metric-label">空载转速</text><text class="metric-value lime">{{item.unloadedText}}</text><text class="metric-unit">RPM</text></view>
-          <view><text class="metric-label">空载电流</text><text class="metric-value">{{item.currentText}}</text><text class="metric-unit">A</text></view>
-          <view><text class="metric-label">负载转速</text><text class="metric-value cyan">{{item.loadedText}}</text><text class="metric-unit">RPM</text></view>
-          <view><text class="metric-label">负载电流</text><text class="metric-value">{{item.loadedCurrentText}}</text><text class="metric-unit">A</text></view>
-        </view>
-        <view class="secondary-metrics"><view><text class="metric-label">扭力</text><text class="secondary-value torque">{{item.torqueText}}%</text></view></view>
+    </scroll-view>
+    <button class="ui-button sort-pill-button" bindtap="openSortPicker" aria-label="选择排序方式" size="mini" hover-class="button-hover">
+      <text class="sort-icon">⇅</text>
+      <text>{{currentSortShort}}</text>
+    </button>
+  </view>
+
+  <!-- Label-free 3-Column Motor Telemetry Capsules -->
+  <view wx:if="{{visibleMotors.length}}" class="motor-grid">
+    <view class="capsule-legend">
+      <view class="legend-items">
+        <text class="leg-rpm">转速</text>
+        <text class="leg-sep">·</text>
+        <text class="leg-tq">扭力%</text>
+        <text class="leg-sep">·</text>
+        <text class="leg-cur">空/负载电流A</text>
       </view>
-      <button class="ui-button details-toggle" data-id="{{item.id}}" data-explicit="true" bindtap="toggleDetails" catchlongpress="ignoreCardSwipe" size="mini" hover-class="button-hover"><text>养护与备注</text><text class="details-chevron">{{detailsOpenId === item.id ? '收起 −' : '展开 ＋'}}</text></button>
-      <view wx:if="{{detailsOpenId === item.id}}" class="motor-details">
-        <view class="detail-row"><text class="detail-label">购买日期</text><text class="detail-value">{{item.purchaseDate || '未记录'}}</text></view>
-        <view class="detail-row"><text class="detail-label">磨合日期</text><text class="detail-value">{{item.breakInDate || '未记录'}}</text></view>
-        <view class="detail-row"><text class="detail-label">启用日期</text><text class="detail-value">{{item.activationDate || '未记录'}}</text></view>
-        <view class="detail-row"><text class="detail-label">磨合方式</text><text class="detail-value">{{item.breakInMethod || '未记录'}}</text></view>
-        <view class="notes-line">{{item.notes || '暂无备注，可在重新标定中补充。'}}</view>
-        <button class="ui-button clean-button" data-id="{{item.id}}" data-explicit="true" bindtap="markClean" catchlongpress="ignoreCardSwipe" size="mini" hover-class="button-hover">✓ 已清洗</button>
-      </view>
-      <view class="history-toggle" data-id="{{item.id}}" data-explicit="true" bindtap="toggleHistory" catchlongpress="ignoreCardSwipe">{{item.historyOpen ? '收起' : '查看'}}标定历史 <text>{{item.calibrations.length}} 次　⌄</text></view>
-      <view wx:if="{{item.historyOpen}}" class="history-list" id="motor-history-{{item.id}}">
-        <view class="history-chart-caption"><text>标定趋势</text><text>空载 / 负载转速 · 空载电流</text></view>
-        <canvas type="2d" id="motor-history-chart" class="history-chart" />
-        <view class="chart-legend"><view><view class="legend-swatch unloaded"></view><text>空载 RPM</text></view><view><view class="legend-swatch loaded"></view><text>负载 RPM</text></view><view><view class="legend-swatch current"></view><text>空载电流 A</text></view></view>
-        <block wx:if="{{item.calibrations.length}}">
-          <view wx:for="{{item.calibrations}}" wx:for-item="record" wx:key="id" class="history-record">
-            <view class="history-date">{{record.dateText}} <text wx:if="{{record.suspectedOutlier}}" class="outlier-tag">{{record.excluded ? '疑似异常 · 已剔除' : '疑似异常 · 已恢复'}}</text><text wx:elif="{{record.excluded}}" class="outlier-tag">手动剔除</text></view>
-            <view class="history-values">空载 {{record.unloadedText}} RPM / {{record.currentText}} A　·　负载 {{record.loadedText}} RPM / {{record.loadedCurrentText}} A</view>
-            <view wx:if="{{record.notes}}" class="history-note">{{record.notes}}</view>
-            <button wx:if="{{record.isLatest}}" class="ui-button history-exclude" data-motor-id="{{item.id}}" data-explicit="true" bindtap="removeLatestCalibration" catchlongpress="ignoreCardSwipe" size="mini" hover-class="button-hover">剔除最新1条数据</button>
+      <text class="legend-gesture">点按详情 · 长按菜单</text>
+    </view>
+
+    <view class="motor-capsule-grid">
+      <view
+        wx:for="{{visibleMotors}}"
+        wx:key="id"
+        class="motor-capsule {{item.cleanKey === 'due' ? 'is-due' : ''}} {{item.tempMarked ? 'is-marked' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="openMotorDetail"
+        bindtouchstart="onCapsuleTouchStart"
+        catchlongpress="onCapsuleLongPress"
+        hover-class="capsule-hover"
+        aria-label="编号 {{item.idText}}，转速 {{item.unloadedText}}，扭力 {{item.torqueBadgeText}}，电流 {{item.currentPairText}}"
+      >
+        <view class="capsule-top">
+          <view class="capsule-ident">
+            <text class="capsule-dot dot-{{item.healthTone}}"></text>
+            <text class="capsule-id mono">#{{item.idText}}</text>
+            <text wx:if="{{item.tempMarked}}" class="capsule-star">★</text>
           </view>
-        </block>
-        <view wx:else class="history-empty">还没有标定历史。重新标定并保存后会自动新增记录。</view>
-      </view>
+          <text wx:if="{{item.capsuleTagText}}" class="capsule-ver mono">{{item.capsuleTagText}}</text>
+        </view>
+
+        <view class="capsule-hero">
+          <text class="capsule-rpm mono">{{item.unloadedText}}</text>
+          <text class="capsule-torque mono {{item.torque == null ? 'is-empty' : ''}}">{{item.torqueBadgeText}}</text>
+        </view>
+
+        <view class="capsule-foot">
+          <view class="capsule-currents mono">
+            <text class="cur-unl">{{item.currentShortText}}</text>
+            <block wx:if="{{item.hasLoadedCurrent}}">
+              <text class="cur-slash">/</text>
+              <text class="cur-load">{{item.loadedCurrentShortText}}A</text>
+            </block>
+            <text wx:else class="cur-unit">A</text>
+          </view>
+          <text wx:if="{{item.capsuleCornerText}}" class="capsule-corner {{item.capsuleCornerIsMono ? 'mono' : ''}} {{item.concentricityKey === 'bad' ? 'is-bad' : ''}}">{{item.capsuleCornerText}}</text>
+        </view>
       </view>
     </view>
   </view>
-  <view wx:elif="{{!showCategoryFolders && visibleMotors.length && viewMode === 'grid'}}" class="motor-grid">
-    <view class="motor-grid-list">
-      <view wx:for="{{visibleMotors}}" wx:key="id" class="motor-thumb {{item.cleanKey === 'due' ? 'thumb-due' : ''}}" data-id="{{item.id}}" bindtap="showMotorDetail" bindtouchstart="onThumbTouchStart" catchlongpress="onThumbLongPress" aria-label="编号 {{item.idText}}，{{item.motorCategoryLabel}} {{item.motorYearLabel}}，{{item.cleanLabel}}">
-        <view class="thumb-head"><text class="thumb-id mono">{{item.idText}}</text><text wx:if="{{item.motorYearLabel}}" class="thumb-version mono">{{item.motorYearLabel}}</text></view>
-        <view class="thumb-metric"><text>空载转速</text><text class="thumb-rpm">{{item.unloadedText}}</text></view>
-        <view class="thumb-metric"><text>空载电流</text><text>{{item.currentText}} A</text></view>
-        <view class="thumb-metric"><text>负载转速</text><text>{{item.loadedText}}</text></view>
-        <view class="thumb-metric"><text>负载电流</text><text>{{item.loadedCurrentText}} A</text></view>
-        <view class="thumb-metric"><text>扭力</text><text class="thumb-torque">{{item.torqueText}}%</text></view>
-      </view>
-    </view>
-  </view>
-  <view wx:if="{{showCategoryFolders ? !categoryFolders.length : !visibleMotors.length}}" class="empty-card">
+
+  <!-- Empty State -->
+  <view wx:if="{{!visibleMotors.length}}" class="empty-card">
     <view class="empty-orbit">M</view>
     <view class="empty-title">{{searchText || statusFilter !== 'all' ? '没有找到匹配的马达' : '车库还是空的'}}</view>
-    <view class="empty-copy">{{searchText || statusFilter !== 'all' ? '调整搜索条件或状态筛选。' : '添加第一颗马达，开始建立调车档案。'}}</view>
+    <view class="empty-copy">{{searchText || statusFilter !== 'all' ? '点击顶部统计可恢复显示全部马达。' : '添加第一颗马达，开始建立调车档案。'}}</view>
     <button wx:if="{{!totalCount}}" class="ui-button primary-button" bindtap="openCreate" size="mini" hover-class="button-hover">新增第一颗马达</button>
   </view>
 
+  <!-- Sort Picker Sheet -->
   <view wx:if="{{sortVisible}}" class="modal-mask" catchtap="closeSortPicker">
     <view class="modal-sheet sort-sheet" catchtap="stopTap">
       <view class="modal-heading"><text>排序方式</text><button class="ui-button modal-close" bindtap="closeSortPicker" size="mini">×</button></view>
       <scroll-view scroll-y="{{true}}" class="sort-options">
-        <button wx:for="{{sortOptions}}" wx:key="value" class="ui-button sort-option {{sortMode === item.value ? 'is-selected' : ''}}" data-mode="{{item.value}}" bindtap="chooseSort"><text>{{item.label}}</text><text>{{sortMode === item.value ? '✓' : ''}}</text></button>
+        <button wx:for="{{sortOptions}}" wx:key="value" class="ui-button sort-option {{sortMode === item.value ? 'is-selected' : ''}}" data-mode="{{item.value}}" bindtap="chooseSort" size="mini">
+          <text>{{item.label}}</text>
+          <text>{{sortMode === item.value ? '✓' : ''}}</text>
+        </button>
       </scroll-view>
     </view>
   </view>
 
-  <view wx:if="{{formVisible}}" class="modal-mask" catchtap="closeForm">
-    <view class="modal-sheet motor-form" catchtap="stopTap">
-      <view class="modal-heading"><text>{{editingId ? '重新标定' : '新增马达'}}</text><button class="ui-button modal-close" bindtap="closeForm" size="mini" hover-class="button-hover">×</button></view>
-      <view class="form-id"><text class="mono">编号 {{formIdText}}</text><text>{{editingId ? '保持编号不变' : '自动使用最小空缺编号'}}</text></view>
-      <view class="dyno-panel">
-        <view class="dyno-panel-head">
-          <view class="dyno-status-line">
-            <text class="dyno-led {{dynoConnected ? (dynoRunning ? 'is-running' : 'is-ready') : ''}}"></text>
-            <text class="dyno-status-text">{{dynoStatusText}}</text>
+  <!-- Full Motor Detail Sheet (Shows 100% of Recorded Telemetry & Metadata) -->
+  <view wx:if="{{detailVisible && detailMotor}}" class="modal-mask" catchtap="closeMotorDetail">
+    <view class="modal-sheet detail-sheet" catchtap="stopTap">
+      <view class="detail-top-bar">
+        <view class="detail-ident">
+          <text class="health-dot tone-{{detailMotor.healthTone}}"></text>
+          <text class="detail-id mono">#{{detailMotor.idText}}</text>
+          <text wx:if="{{detailMotor.motorCategoryLabel || detailMotor.motorYearLabel}}" class="detail-ver-pill">{{detailMotor.motorCategoryLabel}}{{detailMotor.motorYearLabel ? ' · ' + detailMotor.motorYearLabel : ''}}</text>
+          <text wx:if="{{detailMotor.nickname}}" class="detail-nickname">“{{detailMotor.nickname}}”</text>
+        </view>
+        <view class="detail-nav-actions">
+          <button wx:if="{{visibleMotors.length > 1}}" class="ui-button detail-step-btn" data-step="-1" bindtap="stepDetailMotor" aria-label="上一颗马达" size="mini" hover-class="button-hover">‹</button>
+          <button wx:if="{{visibleMotors.length > 1}}" class="ui-button detail-step-btn" data-step="1" bindtap="stepDetailMotor" aria-label="下一颗马达" size="mini" hover-class="button-hover">›</button>
+          <button class="ui-button modal-close" bindtap="closeMotorDetail" size="mini" hover-class="button-hover">×</button>
+        </view>
+      </view>
+
+      <!-- Status & Service Metadata Strip -->
+      <view class="detail-meta-row">
+        <view class="detail-status-group">
+          <button class="ui-button pill {{detailMotor.tempMarked ? 'marked-pill' : 'unmarked-pill'}}" data-id="{{detailMotor.id}}" bindtap="toggleTempMark" size="mini" hover-class="button-hover">{{detailMotor.tempMarked ? '★ 已临时标记' : '☆ 临时标记'}}</button>
+          <button class="ui-button motor-status-pill pill {{detailMotor.cleanKey === 'due' ? 'danger' : 'healthy'}}" data-id="{{detailMotor.id}}" bindtap="openStatusPicker" size="mini" hover-class="button-hover">{{detailMotor.cleanKey === 'due' ? '待清洗' : '状态良好'}}</button>
+          <button wx:if="{{detailMotor.cleanKey === 'due'}}" class="ui-button clean-quick" data-id="{{detailMotor.id}}" bindtap="markClean" size="mini" hover-class="button-hover" aria-label="标记已清洗">✓</button>
+        </view>
+      </view>
+
+      <view class="detail-env-strip mono">
+        <text>启用：{{detailMotor.activationDate || '未记录'}}{{detailMotor.ageFullText ? ' (' + detailMotor.ageFullText + ')' : ''}}</text>
+        <text wx:if="{{detailMotor.voltageText}}">端压：{{detailMotor.voltageText}}V</text>
+      </view>
+
+      <!-- One-Sentence Human Verdict & Traits -->
+      <view class="verdict-banner tone-{{detailMotor.healthTone}}">
+        <view class="verdict-text">{{detailMotor.humanHeadline}}</view>
+        <view wx:if="{{detailMotor.humanTraits.length}}" class="trait-row">
+          <text wx:for="{{detailMotor.humanTraits}}" wx:key="*this" class="trait-pill">{{item}}</text>
+        </view>
+      </view>
+
+      <!-- Clean 3-Column Core Performance Overview -->
+      <view class="perf-trio">
+        <view class="perf-card">
+          <text class="perf-label">空载极速</text>
+          <text class="perf-val lime mono">{{detailMotor.unloadedText}}</text>
+          <text class="perf-sub mono">{{detailMotor.currentText === '—' ? '耗电未记' : '耗电 ' + detailMotor.currentText + 'A'}}</text>
+        </view>
+        <view class="perf-card">
+          <text class="perf-label">过弯带载</text>
+          <text class="perf-val cyan mono">{{detailMotor.loadedText}}</text>
+          <text class="perf-sub mono">{{detailMotor.torqueText === '—' ? '未测带载' : '保速 ' + detailMotor.torqueBadgeText + (detailMotor.hasLoadedCurrent ? ' · ' + detailMotor.loadedCurrentText + 'A' : '')}}</text>
+        </view>
+        <view class="perf-card">
+          <text class="perf-label">爬坡重载</text>
+          <text class="perf-val mono">{{detailMotor.heavyText}}</text>
+          <text class="perf-sub mono">{{detailMotor.heavyTorqueText === '—' ? '未测重载' : '保速 ' + detailMotor.heavyTorqueBadgeText + (detailMotor.heavyCurrentText !== '—' ? ' · ' + detailMotor.heavyCurrentText + 'A' : '')}}</text>
+        </view>
+      </view>
+
+      <!-- 3-Score Physical Exam (转速差 / 转速抖 / 同心度) -->
+      <view class="score-trio detail-score-trio">
+        <view wx:for="{{detailMotor.scoreCards}}" wx:key="key" class="score-card">
+          <view class="score-head">
+            <text class="score-name">{{item.name}}</text>
+            <text class="score-num mono tone-{{item.tone}}">{{item.value}}</text>
           </view>
-          <view class="dyno-actions">
-            <button wx:if="{{!dynoConnected}}" class="ui-button quiet-button dyno-btn" bindtap="connectDyno" disabled="{{dynoBusy}}" size="mini" hover-class="button-hover">{{dynoBusy ? '扫描中…' : '连接测速台'}}</button>
-            <block wx:else>
-              <button wx:if="{{!dynoRunning}}" class="ui-button primary-button dyno-btn" bindtap="startDynoUnloaded" size="mini" hover-class="button-hover">测空载</button>
-              <button wx:if="{{!dynoRunning}}" class="ui-button quiet-button dyno-btn" bindtap="startDynoLoaded" size="mini" hover-class="button-hover">测负载</button>
-              <button wx:else class="ui-button danger-button dyno-btn" bindtap="stopDynoRun" size="mini" hover-class="button-hover">停止</button>
-              <button class="ui-button quiet-button dyno-btn" bindtap="disconnectDyno" size="mini" hover-class="button-hover">断开</button>
-            </block>
+          <text class="score-sub mono">{{item.sub}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{detailMotor.notes}}" class="inline-note">备注：{{detailMotor.notes}}</view>
+
+      <!-- Collapsible Raw Engineering Metrics -->
+      <view class="history-toggle" bindtap="toggleDetailTech">
+        <text>{{detailTechOpen ? '收起' : '查看'}}详细工程数据</text>
+        <text>{{detailTechOpen ? '▴' : '▾'}}</text>
+      </view>
+      <block wx:if="{{detailTechOpen}}">
+        <view class="detail-stage-table">
+          <view class="dtable-head">
+            <text class="dtable-key"></text>
+            <text class="dtable-col">空载</text>
+            <text class="dtable-col">过弯中载</text>
+            <text class="dtable-col">爬坡重载</text>
+          </view>
+          <view class="dtable-row">
+            <text class="dtable-key">转速</text>
+            <view class="dtable-cell"><text class="dval lime mono">{{detailMotor.unloadedText}}</text><text wx:if="{{detailMotor.unloadedPeakText}}" class="dsub mono">峰 {{detailMotor.unloadedPeakText}}</text></view>
+            <view class="dtable-cell"><text class="dval cyan mono">{{detailMotor.loadedText}}</text><text wx:if="{{detailMotor.loadedPeakText}}" class="dsub mono">峰 {{detailMotor.loadedPeakText}}</text></view>
+            <view class="dtable-cell"><text class="dval mono">{{detailMotor.heavyText}}</text><text wx:if="{{detailMotor.heavyPeakText}}" class="dsub mono">峰 {{detailMotor.heavyPeakText}}</text></view>
+          </view>
+          <view class="dtable-row">
+            <text class="dtable-key">电流</text>
+            <view class="dtable-cell"><text class="dval mono">{{detailMotor.currentText === '—' ? '—' : detailMotor.currentText + 'A'}}</text><text wx:if="{{detailMotor.peakCurrentText}}" class="dsub mono">峰 {{detailMotor.peakCurrentText}}A</text></view>
+            <view class="dtable-cell"><text class="dval cyan mono">{{detailMotor.loadedCurrentText === '—' ? '—' : detailMotor.loadedCurrentText + 'A'}}</text><text wx:if="{{detailMotor.loadedPeakCurrentText}}" class="dsub mono">峰 {{detailMotor.loadedPeakCurrentText}}A</text></view>
+            <view class="dtable-cell"><text class="dval mono">{{detailMotor.heavyCurrentText === '—' ? '—' : detailMotor.heavyCurrentText + 'A'}}</text><text wx:if="{{detailMotor.heavyPeakCurrentText}}" class="dsub mono">峰 {{detailMotor.heavyPeakCurrentText}}A</text></view>
+          </view>
+          <view class="dtable-row">
+            <text class="dtable-key">保速</text>
+            <view class="dtable-cell"><text class="dval muted-val mono">{{detailMotor.coastText ? '滑行 ' + detailMotor.coastText + 's' : '基准 100%'}}</text></view>
+            <view class="dtable-cell"><text class="dval gold mono">{{detailMotor.torqueText === '—' ? '—' : detailMotor.torqueText + '%'}}</text></view>
+            <view class="dtable-cell"><text class="dval gold mono">{{detailMotor.heavyTorqueText === '—' ? '—' : detailMotor.heavyTorqueText + '%'}}</text></view>
+          </view>
+          <view wx:if="{{detailMotor.unlRpmStabilityText !== '—' || detailMotor.midRpmStabilityText !== '—'}}" class="dtable-row">
+            <text class="dtable-key">稳速</text>
+            <view class="dtable-cell"><text class="dsub mono">{{detailMotor.unlRpmStabilityText}}</text></view>
+            <view class="dtable-cell"><text class="dsub mono">{{detailMotor.midRpmStabilityText}}</text></view>
+            <view class="dtable-cell"><text class="dsub mono">{{detailMotor.heavyRpmStabilityText}}</text></view>
           </view>
         </view>
-        <view wx:if="{{dynoConnected && dynoLiveText}}" class="dyno-live-bar">{{dynoLiveText}}</view>
+        <view wx:if="{{detailMotor.hasCt}}" class="quant-grid detail-ct-grid">
+          <block wx:for="{{detailMotor.ctRows}}" wx:key="key">
+            <view wx:if="{{item.active}}" class="quant-cell">
+              <text class="quant-k">{{item.label}}</text>
+              <text class="quant-v {{item.tone}} mono">{{item.value}}</text>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <!-- Calibration History Trend Chart & Records -->
+      <view class="history-toggle" data-id="{{detailMotor.id}}" bindtap="toggleHistory">
+        <text>{{detailMotor.historyOpen ? '收起' : '查看'}}标定历史</text>
+        <text>{{detailMotor.calibrations.length}} 次　{{detailMotor.historyOpen ? '▴' : '▾'}}</text>
       </view>
-      <view class="field-grid">
-        <label class="form-field"><text class="field-label">空载转速 RPM <text wx:if="{{!editingId}}" class="required-mark">必填</text></text><input class="field-input" type="digit" data-field="unloadedRpm" value="{{form.unloadedRpm}}" placeholder="{{editingId ? '选填' : '例如 32000'}}" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
-        <label class="form-field"><text class="field-label">空载电流 A <text wx:if="{{!editingId}}" class="required-mark">必填</text></text><input class="field-input" type="digit" data-field="current" value="{{form.current}}" placeholder="{{editingId ? '选填' : '例如 0.62'}}" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
-        <label class="form-field"><text class="field-label">负载转速 RPM</text><input class="field-input" type="digit" data-field="loadedRpm" value="{{form.loadedRpm}}" placeholder="选填" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
-        <label class="form-field"><text class="field-label">负载电流 A</text><input class="field-input" type="digit" data-field="loadedCurrent" value="{{form.loadedCurrent}}" placeholder="选填，例如 1.2" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
-        <view class="form-field"><text class="field-label">马达品类</text><picker range="{{categoryOptions}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategoryChange"><view class="field-select">{{categoryOptions[categoryIndex].label}}</view></picker></view>
-        <view class="form-field"><text class="field-label">马达年份 / 版本</text><picker range="{{yearOptions}}" value="{{yearIndex}}" bindchange="onYearChange"><view class="field-select">{{yearOptions[yearIndex] || '未选择'}}</view></picker></view>
-        <view class="form-field"><text class="field-label">磨合日期</text><picker mode="date" value="{{form.breakInDate}}" data-field="breakInDate" bindchange="onDateChange"><view class="field-select {{!form.breakInDate ? 'field-placeholder' : ''}}">{{form.breakInDate || '选择日期'}}</view></picker></view>
-        <label class="form-field"><text class="field-label">磨合方式</text><input class="field-input" data-field="breakInMethod" value="{{form.breakInMethod}}" placeholder="选填" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+      <view wx:if="{{detailMotor.historyOpen}}" class="history-list" id="motor-history-{{detailMotor.id}}">
+        <view class="history-chart-caption"><text>标定趋势</text><text>空载 / 负载转速 · 空载电流</text></view>
+        <canvas type="2d" id="motor-history-chart" class="history-chart" />
+        <view class="chart-legend">
+          <view><view class="legend-swatch unloaded"></view><text>空载转速</text></view>
+          <view><view class="legend-swatch loaded"></view><text>负载转速</text></view>
+          <view><view class="legend-swatch current"></view><text>空载电流</text></view>
+        </view>
+        <block wx:if="{{detailMotor.calibrations.length}}">
+          <view wx:for="{{detailMotor.calibrations}}" wx:for-item="record" wx:key="id" class="history-record">
+            <view class="history-date">{{record.dateText}} <text wx:if="{{record.voltageText}}" class="mono">· {{record.voltageText}}V</text> <text wx:if="{{record.suspectedOutlier}}" class="outlier-tag">{{record.excluded ? '疑似异常 · 已剔除' : '疑似异常 · 已恢复'}}</text><text wx:elif="{{record.excluded}}" class="outlier-tag">手动剔除</text></view>
+            <view class="history-values">转速 {{record.unloadedText}}<text wx:if="{{record.loadedText !== '—'}}"> / 负载 {{record.loadedText}}</text><text wx:if="{{record.heavyText !== '—'}}"> / 重载 {{record.heavyText}}</text>　·　电流 {{record.currentText}}A<text wx:if="{{record.loadedCurrentText !== '—'}}"> / 负载 {{record.loadedCurrentText}}A</text></view>
+            <view wx:if="{{record.diagLine}}" class="history-values">{{record.diagLine}}</view>
+            <view wx:if="{{record.notes}}" class="history-note">{{record.notes}}</view>
+            <button wx:if="{{record.isLatest}}" class="ui-button history-exclude" data-motor-id="{{detailMotor.id}}" bindtap="removeLatestCalibration" size="mini" hover-class="button-hover">剔除最新1条数据</button>
+          </view>
+        </block>
+        <view wx:else class="history-empty">还没有标定历史。重新标定并保存后会自动新增记录。</view>
       </view>
-      <label class="form-field nickname-after-fields"><text class="field-label">昵称</text><input class="field-input" data-field="nickname" value="{{form.nickname}}" placeholder="例如：烈风备用" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
-      <view class="form-field constitution-after-nickname"><text class="field-label">自定义属性</text><view class="attribute-picker-row"><picker range="{{attributePickerOptions}}" value="{{selectedAttributeIndex}}" bindchange="onAttributeChange"><view class="field-select">{{form.customAttributes[0] || '未选择'}}</view></picker></view></view>
-      <view class="form-field notes-field"><text class="field-label">备注</text><textarea class="field-textarea" data-field="notes" value="{{form.notes}}" maxlength="1000" placeholder="记录马达特性、测试条件等" placeholder-class="field-placeholder" bindinput="onFormInput" /></view>
-      <view class="form-hint">{{editingId ? '更新测速时会追加标定历史。' : '新增时空载转速和空载电流必填，其余信息可稍后补充。'}}</view>
-      <view class="form-actions"><button wx:if="{{editingId}}" class="ui-button quiet-button danger-button" bindtap="deleteMotor" size="mini" hover-class="button-hover">删除</button><button class="ui-button primary-button form-save" bindtap="saveMotor" size="mini" hover-class="button-hover">{{editingId ? '保存标定' : '保存档案'}}</button></view>
+
+      <!-- Detail Footer Actions -->
+      <view class="detail-actions">
+        <button class="ui-button quiet-button danger-button detail-del-btn" data-id="{{detailMotor.id}}" bindtap="deleteMotor" size="mini" hover-class="button-hover">删除</button>
+        <button class="ui-button primary-button recalibrate-button detail-edit-btn" data-id="{{detailMotor.id}}" bindtap="openEdit" size="mini" hover-class="button-hover">重新标定 / 编辑</button>
+      </view>
     </view>
   </view>
+
+  <!-- Add / Recalibrate Motor Modal -->
+  <view wx:if="{{formVisible}}" class="modal-mask" catchtap="closeForm">
+    <view class="modal-sheet motor-form" catchtap="stopTap">
+      <view class="modal-heading form-top-bar">
+        <view class="form-title-left">
+          <text>{{editingId ? '重新标定' : '新增马达'}}</text>
+          <text class="form-id-badge mono">#{{formIdText}}</text>
+        </view>
+        <view class="form-top-right">
+          <button wx:if="{{!dynoConnected}}" class="ui-button quiet-button dyno-pill" bindtap="connectDyno" disabled="{{dynoBusy}}" size="mini" hover-class="button-hover">
+            <text class="dyno-led"></text>
+            <text>{{dynoBusy ? '连接中…' : '连接测速台'}}</text>
+          </button>
+          <button wx:else class="ui-button quiet-button dyno-pill is-online" bindtap="toggleManualEdit" size="mini" hover-class="button-hover">
+            <text class="dyno-led {{dynoRunning ? 'is-running' : 'is-ready'}}"></text>
+            <text class="mono">{{form.testVoltage ? form.testVoltage + 'V' : '已连接'}} · {{manualEditOpen ? '看曲线' : '手调'}}</text>
+          </button>
+          <button class="ui-button modal-close" bindtap="closeForm" size="mini" hover-class="button-hover">×</button>
+        </view>
+      </view>
+
+      <!-- Compact Up-Front Category & Year Strip (Accurate Magnet Grading from Step 1 & 0-Jump Batch Save) -->
+      <view class="upfront-identity">
+        <view class="upfront-row">
+          <text class="upfront-label">马达品类</text>
+          <view class="upfront-pills">
+            <button wx:for="{{categoryPills}}" wx:key="value" class="ui-button choice-pill compact-pill {{form.category === item.value ? 'is-selected' : ''}}" data-category="{{item.value}}" bindtap="selectFormCategory" size="mini">{{item.label}}</button>
+          </view>
+        </view>
+        <view wx:if="{{quickYearPills.length || yearOptions.length > 1}}" class="upfront-row">
+          <text class="upfront-label">马达年份 / 版本</text>
+          <view class="upfront-pills">
+            <button wx:for="{{quickYearPills}}" wx:key="*this" class="ui-button choice-pill compact-pill mono {{form.motorYear === item ? 'is-selected' : ''}}" data-year="{{item}}" bindtap="selectFormYear" size="mini">{{item}}</button>
+            <picker wx:if="{{yearOptions.length > 1}}" range="{{yearOptions}}" value="{{yearIndex}}" bindchange="onYearChange">
+              <view class="choice-pill compact-pill more-pill">{{form.motorYear && !isQuickYear ? form.motorYear : '更多▾'}}</view>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <!-- Automated 2-Step SOP Pipeline (Unified Unloaded+Pulse+Magnet -> Dual-Stage Load -> Plain-Chinese Report) -->
+      <view wx:if="{{(dynoConnected || unloadedTraceCount || loadedTraceCount) && !manualEditOpen}}" class="scope-card">
+        <view class="scope-bar">
+          <view class="scope-tabs">
+            <button class="ui-button scope-tab {{dynoView === 'unloaded' ? 'is-active' : ''}}" data-view="unloaded" bindtap="switchDynoView" disabled="{{dynoRunning}}" size="mini">① 空载体检{{(form.unloadedRpm || unloadedTraceCount) && !dynoRunning ? ' ✓' : ''}}</button>
+            <button class="ui-button scope-tab {{dynoView === 'loaded' ? 'is-active' : ''}}" data-view="loaded" bindtap="switchDynoView" disabled="{{dynoRunning}}" size="mini">② 带载扭力{{(form.loadedRpm || loadedTraceCount) && !dynoRunning ? ' ✓' : ''}}</button>
+            <button class="ui-button scope-tab {{dynoView === 'summary' ? 'is-active' : ''}}" data-view="summary" bindtap="switchDynoView" disabled="{{dynoRunning}}" size="mini">③ 结论</button>
+          </view>
+          <view class="scope-legend mono">
+            <text class="scope-stage-tag {{dynoRunning ? 'is-active' : ''}}">{{dynoStageTag}}</text>
+            <text wx:if="{{dynoView !== 'summary'}}" class="scope-timer">{{dynoTimerText}}</text>
+          </view>
+        </view>
+
+        <!-- ==================== STEP 1: UNIFIED UNLOADED + PULSE + MAGNET ==================== -->
+        <block wx:if="{{dynoView === 'unloaded'}}">
+          <view wx:if="{{!dynoRunning && sliderResetReminder}}" class="sop-alert is-warn">
+            ⚠️ 上一颗测过带载，请先把顶部红钮拉回「○ 空载档」，再放入新马达
+          </view>
+          <view wx:elif="{{!dynoRunning && !form.unloadedRpm && !unloadedTraceCount}}" class="sop-hint">
+            确认顶部红钮拉在「○ 空载档」，放好马达扣紧压桥即可一键完成空载体检
+          </view>
+
+          <view class="live-readout-grid">
+            <view class="live-readout-box">
+              <view class="live-box-head">
+                <text class="metric-label">实时转速</text>
+                <text class="live-lock-hint mono">端压 {{form.testVoltage ? form.testVoltage + 'V' : '—'}}</text>
+              </view>
+              <view class="live-num-row">
+                <text class="live-big-num lime mono">{{dynoLiveRpmText}}</text>
+                <text class="live-unit mono">转/分</text>
+              </view>
+            </view>
+            <view class="live-readout-box">
+              <view class="live-box-head">
+                <text class="metric-label">实时电流</text>
+                <text wx:if="{{formDiag.stabilityKey !== 'unknown'}}" class="live-lock-hint">{{formDiag.stabilityLabel}}</text>
+              </view>
+              <view class="live-num-row">
+                <text class="live-big-num gold mono">{{dynoLiveCurrentText}}</text>
+                <text class="live-unit mono">A</text>
+              </view>
+            </view>
+          </view>
+
+          <canvas type="2d" id="dyno-live-chart" class="dyno-live-chart" />
+
+          <!-- Clean Post-Step-1 Result (Hidden while spinning to eliminate 10Hz card clutter) -->
+          <view wx:if="{{!dynoRunning && (form.unloadedRpm || unloadedTraceCount)}}" class="step1-result">
+            <view class="verdict-banner compact tone-{{formDiag.healthTone}}">
+              <view class="verdict-text">{{formDiag.humanHeadline}}</view>
+              <view class="step1-headline-nums mono">
+                <text class="lime">{{formPreview.unloadedText}} 转</text>
+                <text class="leg-sep">·</text>
+                <text class="gold">{{formPreview.unlCurText}}</text>
+                <block wx:for="{{formDiag.humanTraits}}" wx:key="*this">
+                  <text class="leg-sep">·</text>
+                  <text>{{item}}</text>
+                </block>
+              </view>
+            </view>
+
+            <view class="score-trio">
+              <view wx:for="{{formPreview.scoreCards}}" wx:key="key" class="score-card">
+                <view class="score-head">
+                  <text class="score-name">{{item.name}}</text>
+                  <text class="score-num mono tone-{{item.tone}}">{{item.value}}</text>
+                </view>
+                <text class="score-sub mono">{{item.sub}}</text>
+              </view>
+            </view>
+
+            <view wx:if="{{dynoConnected}}" class="sop-hint is-next">
+              下一步测扭力：先把顶部红钮前推至「● 负载档」咬合齿轮，再点下方开始
+            </view>
+          </view>
+
+          <view wx:if="{{dynoConnected}}" class="guided-bar">
+            <button class="ui-button {{dynoRunning ? 'danger-button' : 'primary-button'}} guided-main-btn" bindtap="handleGuidedDynoAction" size="mini" hover-class="button-hover">{{dynoGuidedButtonText}}</button>
+            <button wx:if="{{!dynoRunning && !form.unloadedRpm && !unloadedTraceCount}}" class="ui-button quiet-button guided-reset-btn" bindtap="disconnectDyno" size="mini" hover-class="button-hover">断开</button>
+          </view>
+
+          <view wx:if="{{!dynoRunning && (form.unloadedRpm || unloadedTraceCount)}}" class="quick-exit-bar">
+            <button wx:if="{{!editingId}}" class="ui-button quiet-button quick-exit-btn" bindtap="saveMotorAndNext" size="mini">仅存空载，连测 #{{nextBatchIdText}}</button>
+            <button class="ui-button quiet-button quick-exit-btn" bindtap="saveMotor" size="mini">{{editingId ? '仅存空载标定' : '直接保存'}}</button>
+            <button wx:if="{{dynoConnected}}" class="ui-button quiet-button quick-exit-btn" bindtap="rerunCurrentStage" size="mini">重测空载</button>
+          </view>
+        </block>
+
+        <!-- ==================== STEP 2: DUAL-STAGE LOAD (6s AUTO) ==================== -->
+        <block wx:elif="{{dynoView === 'loaded'}}">
+          <view wx:if="{{!dynoRunning}}" class="sop-hint is-next">
+            确认顶部红钮已前推至「● 负载档」咬合齿轮，自动测过弯与爬坡两档扭力
+          </view>
+
+          <view class="live-readout-grid">
+            <view class="live-readout-box">
+              <view class="live-box-head">
+                <text class="metric-label">带载转速</text>
+                <text class="live-lock-hint">{{dynoRunning ? dynoStageTag : '0–3s过弯 / 3–6s爬坡'}}</text>
+              </view>
+              <view class="live-num-row">
+                <text class="live-big-num cyan mono">{{dynoLiveRpmText}}</text>
+                <text class="live-unit mono">转/分</text>
+              </view>
+            </view>
+            <view class="live-readout-box">
+              <view class="live-box-head">
+                <text class="metric-label">带载电流</text>
+                <text class="live-lock-hint mono">端压 {{form.testVoltage ? form.testVoltage + 'V' : '—'}}</text>
+              </view>
+              <view class="live-num-row">
+                <text class="live-big-num gold mono">{{dynoLiveCurrentText}}</text>
+                <text class="live-unit mono">A</text>
+              </view>
+            </view>
+          </view>
+
+          <canvas type="2d" id="dyno-live-chart" class="dyno-live-chart" />
+
+          <view wx:if="{{dynoConnected}}" class="guided-bar">
+            <button class="ui-button {{dynoRunning ? 'danger-button' : 'primary-button'}} guided-main-btn" bindtap="handleGuidedDynoAction" size="mini" hover-class="button-hover">{{dynoGuidedButtonText}}</button>
+            <button wx:if="{{!dynoRunning && (form.loadedRpm || loadedTraceCount)}}" class="ui-button quiet-button guided-reset-btn" data-view="summary" bindtap="switchDynoView" size="mini">看结论 ›</button>
+            <button wx:elif="{{!dynoRunning}}" class="ui-button quiet-button guided-reset-btn" data-view="unloaded" bindtap="switchDynoView" size="mini">‹ 空载</button>
+          </view>
+        </block>
+
+        <!-- ==================== STEP 3: PLAIN-CHINESE VERDICT & SAVE ==================== -->
+        <block wx:else>
+          <view wx:if="{{formDiag.loadEngagementSuspect}}" class="sop-alert is-warn">
+            <text>⚠️ 带载转速几乎没掉，可能忘了把顶部红钮推到「● 负载档」？</text>
+            <button wx:if="{{dynoConnected}}" class="ui-button quiet-button alert-action-btn" bindtap="startDynoLoaded" size="mini">推好重测</button>
+          </view>
+
+          <view class="verdict-banner tone-{{formDiag.healthTone}}">
+            <view class="verdict-text">{{formDiag.humanHeadline}}</view>
+            <view wx:if="{{formDiag.humanTraits.length}}" class="trait-row">
+              <text wx:for="{{formDiag.humanTraits}}" wx:key="*this" class="trait-pill">{{item}}</text>
+            </view>
+          </view>
+
+          <view class="perf-trio">
+            <view class="perf-card">
+              <text class="perf-label">空载极速</text>
+              <text class="perf-val lime mono">{{formPreview.unloadedText}}</text>
+              <text class="perf-sub mono">耗电 {{formPreview.unlCurText}}</text>
+            </view>
+            <view class="perf-card">
+              <text class="perf-label">过弯带载</text>
+              <text class="perf-val cyan mono">{{formPreview.loadedText}}</text>
+              <text class="perf-sub mono">{{formPreview.loadedText !== '—' ? '保速 ' + formPreview.midRatioShortText + ' · ' + formPreview.loadedCurText : '未测'}}</text>
+            </view>
+            <view class="perf-card">
+              <text class="perf-label">爬坡重载</text>
+              <text class="perf-val mono">{{formPreview.heavyText}}</text>
+              <text class="perf-sub mono">{{formPreview.heavyText !== '—' ? '保速 ' + formPreview.heavyRatioShortText + ' · ' + formPreview.heavyCurText : '未测'}}</text>
+            </view>
+          </view>
+
+          <view class="score-trio scope-score-trio">
+            <view wx:for="{{formPreview.scoreCards}}" wx:key="key" class="score-card">
+              <view class="score-head">
+                <text class="score-name">{{item.name}}</text>
+                <text class="score-num mono tone-{{item.tone}}">{{item.value}}</text>
+              </view>
+              <text class="score-sub mono">{{item.sub}}</text>
+            </view>
+          </view>
+
+          <!-- Optional Collapsible Curve & Raw Engineering Drawer -->
+          <view class="tech-drawer-toggle" bindtap="toggleTechDetail">
+            <text>{{techDetailOpen ? '收起曲线与详细工程数据 ▴' : '查看曲线与详细工程数据 ▾'}}</text>
+            <button wx:if="{{dynoConnected}}" class="ui-button quiet-button summary-reset-btn" catchtap="resetDynoTraces" size="mini">清空重测</button>
+          </view>
+
+          <block wx:if="{{techDetailOpen}}">
+            <view class="summary-curve-bar">
+              <view class="scope-tabs">
+                <button class="ui-button scope-tab {{dynoScopeTab === 'unloaded' ? 'is-active' : ''}}" data-tab="unloaded" bindtap="switchScopeTab" size="mini">空载曲线</button>
+                <button class="ui-button scope-tab {{dynoScopeTab === 'loaded' ? 'is-active' : ''}}" data-tab="loaded" bindtap="switchScopeTab" size="mini">带载曲线</button>
+              </view>
+            </view>
+            <canvas type="2d" id="dyno-live-chart" class="dyno-live-chart" />
+            <view class="quant-grid ct-sub-grid">
+              <view wx:for="{{formPreview.ctRows}}" wx:key="key" class="quant-cell">
+                <text class="quant-k">{{item.label}}</text>
+                <text class="quant-v {{item.tone}} mono">{{item.value}}</text>
+              </view>
+              <view class="quant-cell"><text class="quant-k">空载温漂</text><text class="quant-v mono">{{formPreview.unlRpmDriftText}}</text></view>
+              <view class="quant-cell"><text class="quant-k">断电滑行</text><text class="quant-v mono">{{formPreview.coastText}}</text></view>
+            </view>
+          </block>
+        </block>
+      </view>
+
+      <!-- Manual Input Grid -->
+      <view wx:if="{{(!dynoConnected && !unloadedTraceCount && !loadedTraceCount) || manualEditOpen}}" class="field-grid compact-field-grid">
+        <label class="form-field"><text class="field-label">空载转速 RPM <text wx:if="{{!editingId}}" class="required-mark">必填</text></text><input class="field-input" type="digit" data-field="unloadedRpm" value="{{form.unloadedRpm}}" placeholder="{{editingId ? '选填' : '例如 31800'}}" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+        <label class="form-field"><text class="field-label">空载电流 A <text wx:if="{{!editingId}}" class="required-mark">必填</text></text><input class="field-input" type="digit" data-field="current" value="{{form.current}}" placeholder="{{editingId ? '选填' : '例如 0.61'}}" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+        <label class="form-field"><text class="field-label">负载转速 RPM（弯道）</text><input class="field-input" type="digit" data-field="loadedRpm" value="{{form.loadedRpm}}" placeholder="中载标准档" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+        <label class="form-field"><text class="field-label">负载电流 A（弯道）</text><input class="field-input" type="digit" data-field="loadedCurrent" value="{{form.loadedCurrent}}" placeholder="例如 1.45" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+        <label class="form-field"><text class="field-label">重载转速 RPM（爬坡）</text><input class="field-input" type="digit" data-field="heavyRpm" value="{{form.heavyRpm}}" placeholder="爬坡重载档" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+        <label class="form-field"><text class="field-label">重载电流 A（爬坡）</text><input class="field-input" type="digit" data-field="heavyCurrent" value="{{form.heavyCurrent}}" placeholder="例如 2.65" placeholder-class="field-placeholder" bindinput="onFormInput" /></label>
+      </view>
+
+      <!-- Optional Extra Metadata + Save Actions (Shown in Summary or Manual Mode) -->
+      <block wx:if="{{(!dynoConnected && !unloadedTraceCount && !loadedTraceCount) || manualEditOpen || dynoView === 'summary'}}">
+        <view class="identity-section">
+          <button class="ui-button note-drawer-toggle" bindtap="toggleFormExtra" size="mini">{{formExtraOpen ? '－ 收起昵称、启用日与备注' : '＋ 补充昵称、启用日与备注（默认今日启用）'}}</button>
+          <view wx:if="{{formExtraOpen}}" class="extra-fields">
+            <view class="pill-row date-row">
+              <text class="pill-row-label">启用日期</text>
+              <picker mode="date" value="{{form.activationDate}}" data-field="activationDate" bindchange="onDateChange">
+                <view class="date-pill mono">{{form.activationDate || '选择启用日期'}} <text class="age-inline">({{formAgeText}})</text></view>
+              </picker>
+            </view>
+            <input class="field-input compact-input" data-field="nickname" value="{{form.nickname}}" placeholder="昵称：例如 直道1号" placeholder-class="field-placeholder" bindinput="onFormInput" />
+            <textarea class="field-textarea compact-textarea" data-field="notes" value="{{form.notes}}" maxlength="1000" placeholder="备注：声音纯度、清洗或磨合手感等" placeholder-class="field-placeholder" bindinput="onFormInput" />
+          </view>
+        </view>
+
+        <view class="form-actions">
+          <button wx:if="{{editingId}}" class="ui-button quiet-button danger-button" data-id="{{editingId}}" bindtap="deleteMotor" size="mini" hover-class="button-hover">删除</button>
+          <button wx:else class="ui-button quiet-button batch-save-btn" bindtap="saveMotorAndNext" size="mini" hover-class="button-hover">保存并连测 #{{nextBatchIdText}}</button>
+          <button class="ui-button primary-button form-save" bindtap="saveMotor" size="mini" hover-class="button-hover">{{editingId ? '保存标定' : '完成保存'}}</button>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- Spoken-Language Smart Motor Finder -->
   <view wx:if="{{finderVisible}}" class="modal-mask" catchtap="closeFinder">
     <view class="modal-sheet finder-sheet" catchtap="stopTap">
-      <view class="modal-heading"><text>挑选马达</text><button class="ui-button modal-close" bindtap="closeFinder" size="mini" hover-class="button-hover">×</button></view>
-      <input class="search-input" data-field="notes" value="{{finder.notes}}" placeholder="搜索备注" placeholder-class="field-placeholder" bindinput="onFinderInput" confirm-type="search" bindconfirm="runFinder" />
-      <view class="field-grid">
-        <label class="form-field"><text class="field-label">目标空载转速</text><input class="field-input" type="number" data-field="unloadedRpm" value="{{finder.unloadedRpm}}" placeholder="选填，例如 32000" bindinput="onFinderInput" /></label>
-        <label class="form-field"><text class="field-label">目标负载转速</text><input class="field-input" type="number" data-field="loadedRpm" value="{{finder.loadedRpm}}" placeholder="选填" bindinput="onFinderInput" /></label>
-        <view class="form-field"><text class="field-label">马达品类</text><picker range="{{categoryOptions}}" range-key="label" value="{{finderCategoryIndex}}" bindchange="onFinderCategoryChange"><view class="field-select">{{categoryOptions[finderCategoryIndex].label}}</view></picker></view>
-        <view class="form-field"><text class="field-label">年份 / 版本</text><picker range="{{finderYearOptions}}" value="{{finderYearIndex}}" bindchange="onFinderYearChange"><view class="field-select">{{finderYearOptions[finderYearIndex] || '不限'}}</view></picker></view>
-        <view class="form-field"><text class="field-label">空载电流条件</text><picker range="{{currentOptions}}" range-key="label" value="{{currentIndex}}" bindchange="onCurrentChange"><view class="field-select">{{currentOptions[currentIndex].label}}</view></picker></view>
-        <view class="form-field"><text class="field-label">扭力偏好</text><picker range="{{torqueOptions}}" range-key="label" value="{{torqueIndex}}" bindchange="onTorqueChange"><view class="field-select">{{torqueOptions[torqueIndex].label}}</view></picker></view>
-        <view class="form-field finder-attributes"><text class="field-label">自定义属性</text><picker range="{{finderAttributeOptions}}" value="{{finderAttributeIndex}}" bindchange="onFinderAttributeChange"><view class="field-select">{{finderAttributeOptions[finderAttributeIndex] || '不限'}}</view></picker></view>
+      <view class="modal-heading">
+        <text>选马达</text>
+        <view class="finder-head-actions">
+          <button class="ui-button quiet-button panel-toggle-btn" bindtap="toggleFinderPanel" size="mini">{{finderPanelOpen ? '收起面板 ▴' : '面板筛选 ▾'}}</button>
+          <button class="ui-button modal-close" bindtap="closeFinder" size="mini" hover-class="button-hover">×</button>
+        </view>
       </view>
+
+      <view class="voice-omnibox" bindtap="focusFinderInput">
+        <text class="omnibox-prefix">语音/口令</text>
+        <view class="omnibox-input-wrap">
+          <input class="search-input omnibox-input" data-field="query" value="{{finder.query}}" focus="{{finderInputFocused}}" bindblur="onFinderInputBlur" placeholder="直接按平时说话：如 跑立体道有劲不震手的小红、3万1到3万2省电的25年" placeholder-class="field-placeholder" bindinput="onFinderInput" confirm-type="search" bindconfirm="runFinder" />
+          <button wx:if="{{finder.query}}" class="ui-button omnibox-clear" catchtap="clearFinderQuery" size="mini">×</button>
+        </view>
+      </view>
+
+      <view wx:if="{{!finder.query}}" class="voice-samples">
+        <text class="voice-samples-label">试试这样说：</text>
+        <button class="ui-button sample-chip" data-query="30000转左右，电流小、扭力大的2020马达" bindtap="applySampleQuery" size="mini">“3万转省电扭力大的2020”</button>
+        <button class="ui-button sample-chip" data-query="跑立体道有劲、不震手磁力足的小红" bindtap="applySampleQuery" size="mini">“立体道有劲不震手的小红”</button>
+      </view>
+
+      <view wx:if="{{finderChips.length}}" class="parsed-chips">
+        <text class="parsed-chips-label">已识别：</text>
+        <button wx:for="{{finderChips}}" wx:key="key" class="ui-button parsed-chip" data-key="{{item.key}}" bindtap="dismissFinderChip" size="mini">
+          <text>{{item.label}}</text><text class="chip-x">×</text>
+        </button>
+      </view>
+
+      <view wx:if="{{finderPanelOpen}}" class="finder-manual-panel">
+        <view class="pill-row">
+          <text class="pill-row-label">赛道倾向</text>
+          <view class="pill-group">
+            <button wx:for="{{finderPresets}}" wx:key="value" class="ui-button choice-pill {{finder.preset === item.value ? 'is-selected' : ''}}" data-preset="{{item.value}}" bindtap="selectFinderPreset" size="mini">{{item.label}}</button>
+          </view>
+        </view>
+        <view class="field-grid compact-field-grid">
+          <label class="form-field"><text class="field-label">目标空载转速</text><input class="field-input compact-input" type="number" data-field="unloadedRpm" value="{{finder.unloadedRpm}}" placeholder="选填，如 31800" bindinput="onFinderInput" /></label>
+          <label class="form-field"><text class="field-label">目标负载转速</text><input class="field-input compact-input" type="number" data-field="loadedRpm" value="{{finder.loadedRpm}}" placeholder="选填" bindinput="onFinderInput" /></label>
+          <view class="form-field"><text class="field-label">马达品类</text><picker range="{{categoryOptions}}" range-key="label" value="{{finderCategoryIndex}}" bindchange="onFinderCategoryChange"><view class="field-select compact-input">{{categoryOptions[finderCategoryIndex].label}}</view></picker></view>
+          <view class="form-field"><text class="field-label">年份 / 版本</text><picker range="{{finderYearOptions}}" value="{{finderYearIndex}}" bindchange="onFinderYearChange"><view class="field-select compact-input">{{finderYearOptions[finderYearIndex] || '不限'}}</view></picker></view>
+          <view class="form-field"><text class="field-label">空载电流</text><picker range="{{currentOptions}}" range-key="label" value="{{currentIndex}}" bindchange="onCurrentChange"><view class="field-select compact-input">{{currentOptions[currentIndex].label}}</view></picker></view>
+          <view class="form-field"><text class="field-label">扭力偏好</text><picker range="{{torqueOptions}}" range-key="label" value="{{torqueIndex}}" bindchange="onTorqueChange"><view class="field-select compact-input">{{torqueOptions[torqueIndex].label}}</view></picker></view>
+        </view>
+        <view class="finder-toggles">
+          <button class="ui-button choice-pill {{finder.highConcOnly ? 'is-selected' : ''}}" bindtap="toggleFinderHighConc" size="mini">◎ 仅高同心 (≤0.25g)</button>
+          <button class="ui-button choice-pill {{finder.excludeBad ? 'is-selected' : ''}}" bindtap="toggleFinderExcludeBad" size="mini">✓ 排除热衰与待洗</button>
+        </view>
+      </view>
+
       <button class="ui-button primary-button full-button finder-submit" bindtap="runFinder" size="mini" hover-class="button-hover">匹配并排序</button>
+      <view wx:if="{{finderFallbackHint}}" class="finder-fallback-hint">{{finderFallbackHint}}</view>
       <view wx:if="{{finderError}}" class="finder-error">{{finderError}}</view>
       <view wx:if="{{finderResults.length}}" class="finder-results">
-        <view class="finder-results-heading">满足筛选条件 {{finderResults.length}} 颗马达 <text>匹配度由高到低</text></view>
+        <view class="finder-results-heading">{{finderResults[0].approximate ? '近似推荐' : '匹配'}} {{finderResults.length}} 颗马达 <text>点按查看完整报告</text></view>
         <view wx:for="{{finderResults}}" wx:key="id" class="finder-result" data-id="{{item.id}}" bindtap="chooseFinderResult">
-          <view><text class="mono finder-id">编号 {{item.idText}}</text><text class="finder-name">{{item.nickname || ''}}</text></view>
-          <view class="finder-result-meta"><text>{{item.unloadedText}} RPM</text><text wx:if="{{item.loadedRpm !== null}}">负载 {{item.loadedText}}</text><text>{{item.torqueText}}%</text></view>
-          <text class="match-score">{{item.matchPercent}}% 匹配　›</text>
+          <view class="finder-result-top">
+            <view class="finder-result-ident">
+              <text class="health-dot tone-{{item.healthTone}}"></text>
+              <text class="mono finder-id">#{{item.idText}}</text>
+              <text wx:if="{{item.tempMarked}}" class="capsule-star">★</text>
+              <text class="finder-ver mono" wx:if="{{item.motorYearLabel}}">{{item.motorYearLabel}}</text>
+              <text class="finder-name">{{item.nickname || ''}}</text>
+            </view>
+            <text class="match-badge mono {{item.approximate ? 'is-approx' : ''}}">{{item.approximate ? '接近 ' : ''}}{{item.matchPercent}}% ›</text>
+          </view>
+          <view class="finder-result-meta">
+            <text>空载 {{item.unloadedText}}</text>
+            <text wx:if="{{item.torque != null}}">保速 {{item.torqueBadgeText}}</text>
+            <text wx:if="{{item.current != null}}">电流 {{item.currentPairText}}</text>
+            <text wx:if="{{item.vibrationG != null}}">{{item.vibrationText}}g</text>
+          </view>
+          <view wx:if="{{item.matchReason}}" class="finder-result-reason">{{item.matchReason}}</view>
         </view>
       </view>
     </view>

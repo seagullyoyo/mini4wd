@@ -11,42 +11,99 @@ const pendingLaps = (count) => Array.from({ length: Math.max(0, 5 - count) }, (_
 const formatDuration = (tenths) => stopwatch.displayTime(Math.max(0, Number(tenths) || 0) * 100);
 const formatLapDuration = (tenths) => ((Math.max(0, Number(tenths) || 0) / 10).toFixed(1));
 const lapTenths = (lap) => Number.isFinite(lap.durationMs) ? Math.floor(lap.durationMs / 100) : lap.durationTenths;
+const lapMs = (lap) => Number.isFinite(lap.durationMs) ? Number(lap.durationMs) : (Number(lap.durationTenths) || 0) * 100;
 const dropIcon = (laps) => {
   if (!Array.isArray(laps) || laps.length < 5) return false;
-  const d = laps.map((lap) => Number(lap.durationTenths) || 0);
-  return (d[3] + d[4]) / 2 > (d[1] + d[2]) / 2 || (d[1] < d[2] && d[2] < d[3] && d[3] < d[4]);
+  const d = laps.map(lapMs);
+  return ((d[3] + d[4]) / 2 - (d[1] + d[2]) / 2 >= 120) || (d[4] - d[1] >= 150 && d[1] < d[2] && d[2] < d[3] && d[3] < d[4]);
 };
 function decorate(records) {
   return records.slice().sort((a, b) => a.durationTenths - b.durationTenths).map((r, index) => {
     const laps = Array.isArray(r.laps) ? r.laps : [];
     const lapTotal = laps.reduce((sum, lap) => sum + (Number(lap.durationTenths) || 0), 0);
+    const tenthsList = laps.map((lap) => Math.max(0, Number(lapTenths(lap)) || 0));
+    const bestLapText = tenthsList.length ? formatLapDuration(Math.min(...tenthsList)) + "s" : "";
+    const avgLapText = tenthsList.length ? formatLapDuration(Math.round(tenthsList.reduce((s, v) => s + v, 0) / tenthsList.length)) + "s" : "";
     const lapItems = laps.map((lap, lapIndex) => {
       const durationTenths = Math.max(0, Number(lap.durationTenths) || 0);
       const relative = durationTenths * laps.length - lapTotal;
       return { lapNumber: lapIndex + 1, timeText: formatLapDuration(lapTenths(lap)), colorClass: relative < 0 ? "lap-below-average" : relative > 0 ? "lap-above-average" : "lap-equal-average" };
     });
-    return { ...r, rank: index + 1, timeText: formatDuration(r.durationTenths), dateText: String(r.finishedAt || "").slice(0, 10), roundText: r.round || "未选择", laneText: r.lane || "未选择", lapItems, dropIcon: dropIcon(laps) };
+    return {
+      ...r,
+      rank: index + 1,
+      timeText: formatDuration(r.durationTenths),
+      bestLapText,
+      avgLapText,
+      dateText: String(r.finishedAt || "").slice(0, 10),
+      roundText: r.round || "未选择",
+      laneText: r.lane || "未选择",
+      lapItems,
+      dropIcon: dropIcon(laps),
+    };
   });
 }
-function summary(records) {
-  if (!records.length) return { fastestTime: "—", fastestNote: "暂无成绩", averageTime: "—" };
-  return { fastestTime: formatDuration(records[0].durationTenths), fastestNote: records[0].note || "未备注", averageTime: formatDuration(Math.round(records.reduce((sum, r) => sum + r.durationTenths, 0) / records.length)) };
+function summary(records, onlyMine = false) {
+  const averageNote = onlyMine ? "仅统计我的车" : "按已保存成绩";
+  if (!records.length) return { fastestTime: "—", fastestNote: onlyMine ? "暂无我的车成绩" : "暂无成绩", averageTime: "—", averageNote };
+  return {
+    fastestTime: formatDuration(records[0].durationTenths),
+    fastestNote: records[0].note || "未备注",
+    averageTime: formatDuration(Math.round(records.reduce((sum, r) => sum + r.durationTenths, 0) / records.length)),
+    averageNote,
+  };
 }
 
 Page({
-  data: { userName: "", status: "idle", timeText: "00:00.0", lapCount: 0, lapTexts: [], pendingLaps: pendingLaps(0), pressPulse: false, finishPulse: false, note: "", isMyCar: false, roundIndex: 0, roundOptions: ROUND_OPTIONS, laneIndex: 0, laneOptions: LANE_OPTIONS, records: [], visibleRecords: [], onlyMine: false, recordSwipeId: null, recordSwipeOffset: 0, fastestTime: "—", fastestNote: "暂无成绩", averageTime: "—" },
+  data: {
+    userName: "",
+    status: "idle",
+    timeText: "00:00.0",
+    lapCount: 0,
+    lapTexts: [],
+    pendingLaps: pendingLaps(0),
+    pressPulse: false,
+    finishPulse: false,
+    note: "",
+    isMyCar: false,
+    roundIndex: 0,
+    roundOptions: ROUND_OPTIONS,
+    laneIndex: 0,
+    laneOptions: LANE_OPTIONS,
+    records: [],
+    visibleRecords: [],
+    onlyMine: false,
+    recordSwipeId: null,
+    recordSwipeOffset: 0,
+    fastestTime: "—",
+    fastestNote: "暂无成绩",
+    averageTime: "—",
+    averageNote: "按已保存成绩",
+    editingRecordId: "",
+    editNote: "",
+    editIsMyCar: false,
+    editRoundIndex: 0,
+    editLaneIndex: 0,
+  },
   onShow() {
     this._visible = true;
     const user = storage.getCurrentUser(); const state = storage.getRaceState(); const records = decorate(state.records);
+    const visibleRecords = this.data.onlyMine ? records.filter((r) => r.isMyCar) : records;
     this._activeUserId = user.id; this._timer = { ...emptyTimer(), ...state.timer, laps: state.timer.laps || [] };
     this.closeRecordSwipe();
-    this.setData({ userName: user.name, status: this._timer.status, lapCount: this._timer.laps.length, lapTexts: this._timer.laps.map((l) => formatLapDuration(lapTenths(l))), pendingLaps: pendingLaps(this._timer.laps.length), records, visibleRecords: records, ...summary(records) });
+    this.setData({ userName: user.name, status: this._timer.status, lapCount: this._timer.laps.length, lapTexts: this._timer.laps.map((l) => formatLapDuration(lapTenths(l))), pendingLaps: pendingLaps(this._timer.laps.length), records, visibleRecords, ...summary(visibleRecords, this.data.onlyMine) });
     this.renderTime(); this.startTicker();
-    this.setData({ deviceMode: this._timer.source === "sticks3" || !!this._lastDevice, deviceConnected: false, deviceBusy: false, deviceMessage: "未连接 StickS3" });
+    this.setData({ deviceMode: this._timer.source === "sticks3" || !!this._lastDevice, deviceConnected: false, deviceBusy: false, deviceMessage: "" });
     if (this._lastDevice && this._deviceUserId === user.id) this.connectDevice(this._lastDevice);
     else if (this._deviceUserId && this._deviceUserId !== user.id) { this._lastDevice = null; this.setData({ deviceMode: false }); }
   },
-  onHide() { this._visible = false; this.closeDevice(); this.stopTicker(); this.closeRecordSwipe(); }, onUnload() { this._visible = false; this.closeDevice(); this.stopTicker(); },
+  clearFeedbackTimers() {
+    for (const key of ["_feedbackTimer", "_tapVibrationTimer", "_finishFeedbackTimer", "_finishVib1", "_finishVib2", "_longPressTimer"]) {
+      if (this[key]) { clearTimeout(this[key]); this[key] = null; }
+    }
+  },
+  onHide() { this._visible = false; this.clearFeedbackTimers(); this.closeDevice(); this.stopTicker(); this.closeRecordSwipe(); },
+  onUnload() { this._visible = false; this.clearFeedbackTimers(); this.closeDevice(); this.stopTicker(); },
   closeDevice() {
     if (this._ble) this._ble.close(); this._ble = null;
     this.setData({ deviceConnected: false, deviceBusy: false, historyBusy: false });
@@ -62,7 +119,7 @@ Page({
     try {
       const devices = await ble.scan();
       if (!this._visible || ble !== this._ble) return;
-      if (!devices.length) throw new Error("未找到设备，请确认已烧录程序、开机且未被其他手机连接");
+      if (!devices.length) throw new Error("未找到秒表，请确认已开机并长按 StickS3 侧面 B 键开启蓝牙后再试");
       const choice = await new Promise((resolve) => wx.showActionSheet({ itemList: devices.map((d) => (d.name || d.localName || "StickS3") + " · " + d.RSSI + " dBm"), success: resolve, fail: () => resolve(null) }));
       if (!choice || !this._visible || this._ble !== ble) return;
       await this.connectDevice(devices[choice.tapIndex], ble);
@@ -115,7 +172,8 @@ Page({
     } finally {
       if(this._visible && storage.getCurrentUser().id===userId) {
         const records=decorate(storage.getRaceState().records);
-        this.setData({historyBusy:false,records,visibleRecords:this.data.onlyMine?records.filter(r=>r.isMyCar):records,...summary(records)});
+        const visibleRecords=this.data.onlyMine?records.filter(r=>r.isMyCar):records;
+        this.setData({historyBusy:false,records,visibleRecords,...summary(visibleRecords,this.data.onlyMine)});
       }
     }
   },
@@ -125,7 +183,7 @@ Page({
     const sameRace = old.source === "sticks3" && old.deviceId === deviceId && old.hardwareRaceId === state.raceId;
     if (sameRace && old.finishedAt) timer.finishedAt = old.finishedAt;
     const changed = !sameRace || old.status !== timer.status || old.laps.length !== timer.laps.length;
-    this.setData({ deviceMode: true, deviceConnected: true, deviceMessage: "StickS3 已连接 · 电量 " + state.battery + "%" });
+    this.setData({ deviceMode: true, deviceConnected: true, deviceMessage: "StickS3 " + state.battery + "%" });
     if (changed) {
       this.persistTimer(timer);
       if (!sameRace) this.setData({ note: "", isMyCar: false, roundIndex: 0, laneIndex: 0 });
@@ -145,7 +203,7 @@ Page({
     wx.showModal({ title: "切换手机秒表", content: "设备会继续独立计时。当前未保存的显示将清空，已保存成绩保留。", success: (r) => {
       if (!r.confirm) return;
       this.closeDevice(); this._lastDevice = null; this.persistTimer(emptyTimer());
-      this.setData({ deviceMode: false, deviceMessage: "未连接 StickS3", note: "", isMyCar: false, roundIndex: 0, laneIndex: 0 });
+      this.setData({ deviceMode: false, deviceMessage: "", historyMessage: "", note: "", isMyCar: false, roundIndex: 0, laneIndex: 0 });
     } });
   },
   startTicker() { this.stopTicker(); if (this.data.deviceMode && !this.data.deviceConnected) return; if (this._timer.status === "running") this._tickId = setInterval(() => this.renderTime(), 50); },
@@ -174,8 +232,8 @@ Page({
     this._finishFeedbackTimer = setTimeout(() => { this._finishFeedbackTimer = null; this.setData({ finishPulse: false }); }, 980);
     if (typeof wx.vibrateLong === "function") wx.vibrateLong();
     if (typeof wx.vibrateShort === "function") {
-      setTimeout(() => wx.vibrateShort({ type: "heavy" }), 180);
-      setTimeout(() => wx.vibrateShort({ type: "heavy" }), 360);
+      this._finishVib1 = setTimeout(() => wx.vibrateShort({ type: "heavy" }), 180);
+      this._finishVib2 = setTimeout(() => wx.vibrateShort({ type: "heavy" }), 360);
     }
     if (typeof wx.playSystemSound === "function") wx.playSystemSound({ type: "success" });
   },
@@ -234,12 +292,18 @@ Page({
     wx.showModal({ title: "复位秒表", content: "当前圈速和未保存成绩会清空。", success: (r) => { if (r.confirm) { this.persistTimer(emptyTimer()); this.setData({ timeText: "00:00.0", note: "", isMyCar: false, roundIndex: 0, laneIndex: 0 }); } } });
   },
   onNoteInput(e) { this.setData({ note: e.detail.value }); }, onMyCarChange(e) { this.setData({ isMyCar: (e.detail.value || []).includes("mine") }); }, onRoundChange(e) { this.setData({ roundIndex: Number(e.detail.value) }); }, onLaneChange(e) { this.setData({ laneIndex: Number(e.detail.value) }); },
-  toggleMineFilter() { const onlyMine = !this.data.onlyMine; this.setData({ onlyMine, visibleRecords: onlyMine ? this.data.records.filter((r) => r.isMyCar) : this.data.records }); },
+  noop() {},
+  toggleMineFilter() {
+    const onlyMine = !this.data.onlyMine;
+    const visibleRecords = onlyMine ? this.data.records.filter((r) => r.isMyCar) : this.data.records;
+    this.setData({ onlyMine, visibleRecords, ...summary(visibleRecords, onlyMine) });
+  },
   closeRecordSwipe() { this._recordTouch = null; this.setData({ recordSwipeId: null, recordSwipeOffset: 0 }); },
   onRecordTouchStart(event) {
     const touch = event.touches && event.touches[0]; if (!touch) return;
     const id = String(event.currentTarget.dataset.id);
-    this._recordTouch = { id, startX: touch.clientX, startY: touch.clientY, moved: false, blocked: false };
+    const startOffset = this.data.recordSwipeId === id ? (Number(this.data.recordSwipeOffset) || 0) : 0;
+    this._recordTouch = { id, startX: touch.clientX, startY: touch.clientY, startOffset, moved: false, blocked: false };
     if (this.data.recordSwipeId !== id) this.setData({ recordSwipeId: id, recordSwipeOffset: 0 });
   },
   onRecordTouchMove(event) {
@@ -249,24 +313,77 @@ Page({
     if (!this._recordTouch.moved && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { this._recordTouch.blocked = true; return; }
     if (Math.abs(dx) < 8 || this._recordTouch.blocked) return;
     this._recordTouch.moved = true;
-    this.setData({ recordSwipeOffset: Math.max(0, Math.min(144, dx)) });
+    const nextOffset = Math.max(-76, Math.min(0, Math.round(this._recordTouch.startOffset + dx)));
+    this.setData({ recordSwipeOffset: nextOffset });
   },
   onRecordTouchEnd() {
     if (!this._recordTouch || this._recordTouch.blocked) return this.closeRecordSwipe();
     const { id, moved } = this._recordTouch;
-    if (!moved) return this.closeRecordSwipe();
-    this.setData({ recordSwipeId: id, recordSwipeOffset: this.data.recordSwipeOffset >= 54 ? 144 : 0 });
     this._recordTouch = null;
+    if (!moved) return;
+    if (this.data.recordSwipeOffset <= -32) {
+      this.setData({ recordSwipeId: id, recordSwipeOffset: -76 });
+    } else {
+      this.closeRecordSwipe();
+    }
   },
   onRecordTouchCancel() { this.closeRecordSwipe(); },
   ignoreRecordSwipe() { this._recordTouch = null; },
+  openEditRecord(event) {
+    const id = String(event.currentTarget.dataset.id || "");
+    const record = this.data.records.find((item) => String(item.id) === id);
+    if (!record) return;
+    this.closeRecordSwipe();
+    const rIdx = Math.max(0, ROUND_OPTIONS.indexOf(record.round || "未选择"));
+    const lIdx = Math.max(0, LANE_OPTIONS.indexOf(record.lane || "未选择"));
+    this.setData({
+      editingRecordId: id,
+      editNote: String(record.note || ""),
+      editIsMyCar: Boolean(record.isMyCar),
+      editRoundIndex: rIdx,
+      editLaneIndex: lIdx,
+    });
+  },
+  closeEditRecord() {
+    this.setData({ editingRecordId: "", editNote: "", editIsMyCar: false, editRoundIndex: 0, editLaneIndex: 0 });
+  },
+  onEditNoteInput(e) { this.setData({ editNote: e.detail.value }); },
+  onEditMyCarChange(e) { this.setData({ editIsMyCar: (e.detail.value || []).includes("mine") }); },
+  onEditRoundChange(e) { this.setData({ editRoundIndex: Number(e.detail.value) || 0 }); },
+  onEditLaneChange(e) { this.setData({ editLaneIndex: Number(e.detail.value) || 0 }); },
+  saveEditRecord() {
+    const id = String(this.data.editingRecordId || "");
+    if (!id || storage.getCurrentUser().id !== this._activeUserId) return;
+    const note = String(this.data.editNote || "").trim().slice(0, 60);
+    if (!note) return wx.showToast({ title: "请填写车辆备注", icon: "none" });
+    const state = storage.getRaceState();
+    state.records = state.records.map((item) => String(item.id) === id ? {
+      ...item,
+      note,
+      isMyCar: Boolean(this.data.editIsMyCar),
+      round: ROUND_OPTIONS[this.data.editRoundIndex] || "未选择",
+      lane: LANE_OPTIONS[this.data.editLaneIndex] || "未选择",
+    } : item);
+    storage.saveRaceState(state);
+    const records = decorate(state.records);
+    const visibleRecords = this.data.onlyMine ? records.filter((r) => r.isMyCar) : records;
+    this.setData({
+      editingRecordId: "",
+      records,
+      visibleRecords,
+      ...summary(visibleRecords, this.data.onlyMine),
+    });
+    wx.showToast({ title: "备注已更新", icon: "success" });
+  },
   deleteRecord(event) {
     const id = String(event.currentTarget.dataset.id); const record = this.data.records.find((item) => String(item.id) === id);
     if (!record) return;
     wx.showModal({ title: "删除完赛记录", content: "确定删除“" + (record.note || "未备注车辆") + "”的成绩吗？", confirmColor: "#e58f84", success: (result) => {
       if (!result.confirm || storage.getCurrentUser().id !== this._activeUserId) return;
       const state = storage.getRaceState(); state.records = state.records.filter((item) => String(item.id) !== id); storage.saveRaceState(state);
-      const records = decorate(state.records); this.setData({ records, visibleRecords: this.data.onlyMine ? records.filter((item) => item.isMyCar) : records, ...summary(records), recordSwipeId: null, recordSwipeOffset: 0 });
+      const records = decorate(state.records);
+      const visibleRecords = this.data.onlyMine ? records.filter((item) => item.isMyCar) : records;
+      this.setData({ records, visibleRecords, ...summary(visibleRecords, this.data.onlyMine), recordSwipeId: null, recordSwipeOffset: 0 });
       wx.showToast({ title: "记录已删除", icon: "none" });
     } });
   },
@@ -275,7 +392,7 @@ Page({
     wx.showModal({ title: "清空完赛记录", content: "将删除当前用户的全部成绩，且无法恢复。", confirmColor: "#e58f84", success: (result) => {
       if (!result.confirm || storage.getCurrentUser().id !== this._activeUserId) return;
       const state = storage.getRaceState(); state.records = []; storage.saveRaceState(state);
-      this.setData({ records: [], visibleRecords: [], ...summary([]), recordSwipeId: null, recordSwipeOffset: 0 });
+      this.setData({ records: [], visibleRecords: [], ...summary([], this.data.onlyMine), recordSwipeId: null, recordSwipeOffset: 0 });
       wx.showToast({ title: "已清空记录", icon: "none" });
     } });
   },
@@ -287,8 +404,13 @@ Page({
     if(imported) {
       const state=storage.getRaceState();
       state.records=state.records.map(r=>r.id===imported.id?{...r,note,isMyCar:this.data.isMyCar,round:ROUND_OPTIONS[this.data.roundIndex],lane:LANE_OPTIONS[this.data.laneIndex]}:r);
+      state.timer=emptyTimer();
       storage.saveRaceState(state);
-      const records=decorate(state.records);this.setData({records,visibleRecords:this.data.onlyMine?records.filter(r=>r.isMyCar):records,...summary(records)});
+      this._timer=state.timer;
+      this.stopTicker();
+      const records=decorate(state.records);
+      const visibleRecords=this.data.onlyMine?records.filter(r=>r.isMyCar):records;
+      this.setData({status:"idle",timeText:"00:00.0",lapCount:0,lapTexts:[],pendingLaps:pendingLaps(0),note:"",isMyCar:false,roundIndex:0,laneIndex:0,records,visibleRecords,...summary(visibleRecords,this.data.onlyMine)});
       wx.showToast({title:"成绩备注已保存",icon:"success"});
       if(this.data.deviceConnected)this.sendDeviceCommand("reset");
       return;
@@ -296,7 +418,9 @@ Page({
     const hardwareId = this._timer.source === "sticks3" ? "sticks3:" + this._timer.deviceId + ":" + this._timer.hardwareRaceId : "";
     if (hardwareId && storage.getRaceState().records.some((r) => r.id === hardwareId)) return wx.showToast({ title: "本次成绩已保存，请复位后开始下一次", icon: "none" });
     const state = storage.getRaceState(); state.records = state.records.concat({ id: hardwareId || "race-" + Date.now(), source: hardwareId ? "sticks3" : "phone", deviceId: this._timer.deviceId || "", hardwareRaceId: this._timer.hardwareRaceId, durationMs: state.timer.elapsedMs, durationTenths: Math.floor(state.timer.elapsedMs / 100), laps: state.timer.laps, note, isMyCar: this.data.isMyCar, round: ROUND_OPTIONS[this.data.roundIndex], lane: LANE_OPTIONS[this.data.laneIndex], finishedAt: state.timer.finishedAt }); state.timer = emptyTimer(); storage.saveRaceState(state); this._timer = state.timer; this.stopTicker();
-    const records = decorate(state.records); this.setData({ status: "idle", timeText: "00:00.0", lapCount: 0, lapTexts: [], pendingLaps: pendingLaps(0), note: "", isMyCar: false, roundIndex: 0, laneIndex: 0, records, visibleRecords: this.data.onlyMine ? records.filter((r) => r.isMyCar) : records, ...summary(records) }); wx.showToast({ title: "成绩已保存", icon: "success" });
+    const records = decorate(state.records);
+    const visibleRecords = this.data.onlyMine ? records.filter((r) => r.isMyCar) : records;
+    this.setData({ status: "idle", timeText: "00:00.0", lapCount: 0, lapTexts: [], pendingLaps: pendingLaps(0), note: "", isMyCar: false, roundIndex: 0, laneIndex: 0, records, visibleRecords, ...summary(visibleRecords, this.data.onlyMine) }); wx.showToast({ title: "成绩已保存", icon: "success" });
     if (hardwareId && this.data.deviceConnected) this.sendDeviceCommand("reset");
   },
   discardFinish() { this.resetTimer(); },

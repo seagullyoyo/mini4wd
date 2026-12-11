@@ -4,12 +4,20 @@
   const USERS_KEY = "mini4wd-kit.users.v1";
   const LEGACY_MOTORS_KEY = "mini4wd-kit.motor-manager.v1";
   const listeners = new Set();
-  const raw = localStorage.getItem(USERS_KEY);
-  let registry = raw ? JSON.parse(raw) : {
-    version: 1,
-    activeId: "default",
-    users: [{ id: "default", name: "默认用户" }],
-  };
+  let registry = null;
+  try {
+    const raw = localStorage.getItem(USERS_KEY);
+    registry = raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    registry = null;
+  }
+  if (!registry || typeof registry !== "object") {
+    registry = {
+      version: 1,
+      activeId: "default",
+      users: [{ id: "default", name: "默认用户" }],
+    };
+  }
   if (!Array.isArray(registry.users) || !registry.users.length ||
       registry.users.some((user) => !user || typeof user.id !== "string" || !/^[a-zA-Z0-9-]+$/.test(user.id) || typeof user.name !== "string") ||
       new Set(registry.users.map((user) => user.id)).size !== registry.users.length) {
@@ -65,7 +73,12 @@
     },
     readTool(tool) {
       const saved = localStorage.getItem(toolKey(registry.activeId, tool));
-      return saved == null ? null : JSON.parse(saved);
+      if (saved == null) return null;
+      try {
+        return JSON.parse(saved);
+      } catch (error) {
+        return null;
+      }
     },
     writeTool(tool, value) {
       localStorage.setItem(toolKey(registry.activeId, tool), JSON.stringify(value));

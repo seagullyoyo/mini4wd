@@ -95,9 +95,22 @@
   });
   [rpm, diameter].forEach((input) => input.addEventListener("input", calculate));
   document.querySelectorAll(".pace-reference-card").forEach((card) => card.addEventListener("click", () => {
+    const targetRatio = Number(card.dataset.referenceRatio);
+    const matchMid = presets.midship.find((item) => Math.abs(item.ratio - targetRatio) < 0.012);
+    const matchSingle = presets.single.find((item) => Math.abs(item.ratio - targetRatio) < 0.012);
+    if (!matchMid && matchSingle && driveType !== "single") {
+      setDriveType("single");
+    } else if (matchMid && !matchSingle && driveType !== "midship") {
+      setDriveType("midship");
+    }
     ratio.value = card.dataset.referenceRatio;
     const selected = presets[driveType].find((item) => Math.abs(item.ratio - Number(ratio.value)) < 0.012);
-    if (selected) preset.value = selected.value;
+    if (selected) {
+      preset.value = selected.value;
+      note.innerHTML = `<span class="pace-note-led"></span><span>${selected.note}</span>`;
+    } else {
+      note.innerHTML = `<span class="pace-note-led"></span><span>速查实际齿比 · ${Number(ratio.value || 0).toFixed(3)}:1</span>`;
+    }
     calculate();
     document.querySelector(".pace-calculator-card").scrollIntoView({ behavior: "smooth", block: "start" });
   }));

@@ -1,0 +1,521 @@
+<view class="app-page corner-page">
+  <view class="stage-bar" role="tablist">
+    <button class="ui-button stage-pill {{stage === 'plan' ? 'is-active' : ''}}" data-stage="plan" bindtap="switchStage">
+      <text class="stage-num">01</text>
+      <text>配轮方案</text>
+    </button>
+    <button class="ui-button stage-pill {{stage === 'sim' ? 'is-active' : ''}}" data-stage="sim" bindtap="switchStage">
+      <text class="stage-num">02</text>
+      <text>过弯模拟</text>
+    </button>
+  </view>
+
+  <block wx:if="{{stage === 'plan'}}">
+    <!-- 1. 4颗主导轮与车轮中轴基准（默认折叠，点击展开编辑） -->
+    <view class="panel compact-panel">
+      <view class="row-between">
+        <view class="title-with-tag">
+          <text class="section-title">当前车况（主导轮 / 轴距 / 滑板）</text>
+          <button class="ui-button co-tune-pill {{tuneMain ? 'is-active' : ''}}" bindtap="toggleTuneMain">
+            {{tuneMain ? '✓ 联动调主轮' : '固定主导轮'}}
+          </button>
+        </view>
+        <button class="ui-button edit-chip {{mainEditorOpen ? 'is-active' : ''}}" bindtap="toggleMainEditor">
+          {{mainEditorOpen ? '收起 ▲' : '修改参数 ▾'}}
+        </button>
+      </view>
+
+      <view class="main-summary-grid" bindtap="toggleMainEditor">
+        <view class="stat-pill">
+          <text class="stat-k">轴距·滑板</text>
+          <text class="stat-v mono">{{form.wheelbase}} · {{form.collapseBrief}}</text>
+        </view>
+        <view class="stat-pill">
+          <text class="stat-k">前主 y+{{form.frontMainY}}</text>
+          <text class="stat-v mono">{{form.frontMainWidth}}·Ø{{form.frontMainDiameter}}</text>
+        </view>
+        <view class="stat-pill">
+          <text class="stat-k">后主 y{{form.rearMainY}}</text>
+          <text class="stat-v mono">{{form.rearMainWidth}}·Ø{{form.rearMainDiameter}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{mainEditorOpen}}" class="editor-body">
+        <view class="editor-field">
+          <view class="row-between">
+            <text class="mini-label">前后车轮中轴距 (mm)</text>
+            <text class="muted mono">前导轮后缘 ≥ +{{form.halfWheelbase}} · 后导轮前沿 ≤ -{{form.halfWheelbase}}</text>
+          </view>
+          <view class="stepper-row mini">
+            <button class="ui-button step-btn mini" data-field="wheelbase" data-delta="-1" bindtap="stepMainField">−</button>
+            <input class="field-input compact-input mini mono" type="digit" value="{{form.wheelbase}}" data-field="wheelbase" bindblur="onMainFieldBlur" />
+            <button class="ui-button step-btn mini" data-field="wheelbase" data-delta="1" bindtap="stepMainField">＋</button>
+          </view>
+        </view>
+
+        <view class="editor-field">
+          <view class="row-between">
+            <text class="mini-label">龙头 / 凤尾弹簧滑板行程（常用 1.5~3.0mm）</text>
+            <text class="muted mono">弯中受力按需缩进</text>
+          </view>
+          <view class="dual-cards mt-8">
+            <view class="collapse-box">
+              <view class="row-between">
+                <text class="mini-label">龙头滑板</text>
+                <button class="ui-button mini-chip tiny {{form.frontCollapseOn ? 'is-active' : ''}}" data-end="front" bindtap="toggleStayCollapse">
+                  {{form.frontCollapseOn ? '弹簧滑板' : '刚性 0'}}
+                </button>
+              </view>
+              <view wx:if="{{form.frontCollapseOn}}" class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="front" data-delta="-0.1" bindtap="stepStayCollapse">−</button>
+                <text class="tuner-val mono">≤{{form.frontCollapse}}mm</text>
+                <button class="ui-button step-btn mini" data-end="front" data-delta="0.1" bindtap="stepStayCollapse">＋</button>
+              </view>
+            </view>
+
+            <view class="collapse-box">
+              <view class="row-between">
+                <text class="mini-label">凤尾滑板</text>
+                <button class="ui-button mini-chip tiny {{form.rearCollapseOn ? 'is-active' : ''}}" data-end="rear" bindtap="toggleStayCollapse">
+                  {{form.rearCollapseOn ? '弹簧滑板' : '刚性 0'}}
+                </button>
+              </view>
+              <view wx:if="{{form.rearCollapseOn}}" class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="rear" data-delta="-0.1" bindtap="stepStayCollapse">−</button>
+                <text class="tuner-val mono">≤{{form.rearCollapse}}mm</text>
+                <button class="ui-button step-btn mini" data-end="rear" data-delta="0.1" bindtap="stepStayCollapse">＋</button>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="dual-cards">
+          <view class="roller-edit-card">
+            <text class="card-subhead">前主导轮 (≤105mm)</text>
+            <text class="mini-label">纵向位置 y (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="frontMainY" data-delta="-1" bindtap="stepMainField">−</button>
+              <input class="field-input compact-input mini mono" type="digit" value="{{form.frontMainY}}" data-field="frontMainY" bindblur="onMainFieldBlur" />
+              <button class="ui-button step-btn mini" data-field="frontMainY" data-delta="1" bindtap="stepMainField">＋</button>
+            </view>
+
+            <text class="mini-label mt-12">双边外缘总宽 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="frontMainWidth" data-delta="-0.2" bindtap="stepMainField">−</button>
+              <input class="field-input compact-input mini mono" type="digit" value="{{form.frontMainWidth}}" data-field="frontMainWidth" bindblur="onMainFieldBlur" />
+              <button class="ui-button step-btn mini" data-field="frontMainWidth" data-delta="0.2" bindtap="stepMainField">＋</button>
+            </view>
+
+            <text class="mini-label mt-12">合法外径 Ø{{form.frontMainDiameter}}mm</text>
+            <view class="band-chips">
+              <button wx:for="{{diamBands}}" wx:key="id" class="ui-button diam-chip {{form.frontBand === item.id ? 'is-active' : ''}}" data-field="frontMainDiameter" data-band="{{item.id}}" bindtap="selectMainBand">{{item.short}}</button>
+            </view>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="frontMainDiameter" data-delta="-0.1" bindtap="stepMainDiam">−</button>
+              <text class="tuner-val mono">Ø{{form.frontMainDiameter}}</text>
+              <button class="ui-button step-btn mini" data-field="frontMainDiameter" data-delta="0.1" bindtap="stepMainDiam">＋</button>
+            </view>
+          </view>
+
+          <view class="roller-edit-card">
+            <text class="card-subhead">后主导轮 (≤105mm)</text>
+            <text class="mini-label">纵向位置 y (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="rearMainY" data-delta="-1" bindtap="stepMainField">−</button>
+              <input class="field-input compact-input mini mono" type="text" value="{{form.rearMainY}}" data-field="rearMainY" bindblur="onMainFieldBlur" />
+              <button class="ui-button step-btn mini" data-field="rearMainY" data-delta="1" bindtap="stepMainField">＋</button>
+            </view>
+
+            <text class="mini-label mt-12">双边外缘总宽 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="rearMainWidth" data-delta="-0.2" bindtap="stepMainField">−</button>
+              <input class="field-input compact-input mini mono" type="digit" value="{{form.rearMainWidth}}" data-field="rearMainWidth" bindblur="onMainFieldBlur" />
+              <button class="ui-button step-btn mini" data-field="rearMainWidth" data-delta="0.2" bindtap="stepMainField">＋</button>
+            </view>
+
+            <text class="mini-label mt-12">合法外径 Ø{{form.rearMainDiameter}}mm</text>
+            <view class="band-chips">
+              <button wx:for="{{diamBands}}" wx:key="id" class="ui-button diam-chip {{form.rearBand === item.id ? 'is-active' : ''}}" data-field="rearMainDiameter" data-band="{{item.id}}" bindtap="selectMainBand">{{item.short}}</button>
+            </view>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-field="rearMainDiameter" data-delta="-0.1" bindtap="stepMainDiam">−</button>
+              <text class="tuner-val mono">Ø{{form.rearMainDiameter}}</text>
+              <button class="ui-button step-btn mini" data-field="rearMainDiameter" data-delta="0.1" bindtap="stepMainDiam">＋</button>
+            </view>
+          </view>
+        </view>
+
+        <view class="editor-foot">
+          <view class="sym-group">
+            <button class="ui-button mini-chip {{auxSymmetric ? 'is-active' : ''}}" bindtap="toggleSymmetric">
+              {{auxSymmetric ? '左右对称装车' : (turnDir === 'right' ? '仅右弯外侧(左)' : '仅左弯外侧(右)')}}
+            </button>
+            <button wx:if="{{!auxSymmetric}}" class="ui-button mini-chip" bindtap="toggleTurnDir">
+              切换为{{turnDir === 'right' ? '左弯' : '右弯'}}
+            </button>
+          </view>
+          <button class="ui-button ghost-mini" bindtap="resetDefaults">恢复默认</button>
+        </view>
+      </view>
+
+      <view wx:if="{{validationError}}" class="error-banner">{{validationError}}</view>
+    </view>
+
+    <!-- 2. 1～5道触壁目标点选条 -->
+    <view class="panel compact-panel">
+      <view class="row-between">
+        <text class="section-title">五轨道次目标</text>
+        <text class="muted hint-inline">点击道次切换「触壁 / 不触」</text>
+      </view>
+
+      <view class="lane-matrix">
+        <button
+          wx:for="{{laneMatrix}}"
+          wx:key="lane"
+          class="ui-button lane-cell {{item.wantTouch ? 'want-touch' : 'want-pass'}} {{!item.met ? 'is-miss' : ''}}"
+          data-lane="{{item.lane}}"
+          bindtap="toggleLaneTarget"
+        >
+          <text class="lane-name">{{item.name}}</text>
+          <text class="lane-goal">{{item.wantTouch ? '希望触壁' : '不触壁'}}</text>
+          <text class="lane-actual mono">{{item.actualShort}}</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- 3. 自动推荐方案与俯视装车坐标 -->
+    <view class="panel compact-panel">
+      <view wx:if="{{!suggestionFeasible}}" class="warn-banner">
+        <text class="warn-title">当前道次组合超出几何边界</text>
+        <text class="warn-desc">{{infeasibleReason}}</text>
+        <view wx:if="{{feasibleAlts.length}}" class="alt-actions">
+          <button
+            wx:for="{{feasibleAlts}}"
+            wx:key="id"
+            class="ui-button alt-chip"
+            data-id="{{item.id}}"
+            bindtap="applyFeasibleAlt"
+          >{{item.label}}</button>
+        </view>
+      </view>
+
+      <view class="row-between">
+        <view class="plan-head-left">
+          <text class="section-title">推荐装车方案</text>
+          <text wx:if="{{computing}}" class="pill accent mono">计算中 {{computePct}}%</text>
+          <text wx:elif="{{activePlan.tag}}" class="pill healthy">{{activePlan.tag}}</text>
+        </view>
+        <text class="muted mono">含辅轮 {{activePlan.maxWidth}}×{{activePlan.maxLength}}mm (≤165)</text>
+      </view>
+
+      <view wx:if="{{topPlans.length > 1}}" class="rank-tabs">
+        <button
+          wx:for="{{topPlans}}"
+          wx:key="rank"
+          class="ui-button rank-tab {{selectedRank === item.rank ? 'is-active' : ''}}"
+          data-rank="{{item.rank}}"
+          bindtap="selectPlanRank"
+        >
+          <text class="rank-idx">#{{item.rank}}</text>
+          <text class="rank-name">{{item.shortTitle}}</text>
+        </button>
+      </view>
+
+      <view class="mount-list">
+        <!-- 若启用了弹簧滑板或开启了主导轮联动微调，展示推荐的主轮与滑板设定 -->
+        <view wx:if="{{activePlan.mainChanged || activePlan.hasCollapse}}" class="mount-item is-main-tuned">
+          <view class="row-between">
+            <text class="mount-title">{{activePlan.mainChanged ? '主轮位与弹簧滑板' : '龙头/凤尾弹簧滑板'}}</text>
+            <text class="mount-badge on">{{activePlan.hasCollapse ? '弯中按需缩进' : '已优化主轮位'}}</text>
+          </view>
+          <text wx:if="{{activePlan.hasCollapse}}" class="collapse-line mono">{{activePlan.collapseText}}</text>
+          <view wx:if="{{activePlan.mainChanged}}" class="pos-grid">
+            <view class="pos-box">
+              <text class="pos-k">前主导轮</text>
+              <text class="pos-v mono">{{activePlan.mainFrontText}}</text>
+            </view>
+            <view class="pos-box">
+              <text class="pos-k">后主导轮</text>
+              <text class="pos-v mono">{{activePlan.mainRearText}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="mount-item {{activePlan.front.enabled ? 'is-on' : 'is-off'}}">
+          <view class="row-between">
+            <text class="mount-title">前辅助导轮</text>
+            <text class="mount-badge {{activePlan.front.enabled ? 'on' : 'off'}}">{{activePlan.front.statusText}}</text>
+          </view>
+          <view wx:if="{{activePlan.front.enabled}}" class="pos-grid">
+            <view class="pos-box">
+              <text class="pos-k">左右位置</text>
+              <text class="pos-v mono">{{activePlan.front.widthLabel}}</text>
+              <text class="pos-sub mono">中心 x = {{activePlan.front.xText}}</text>
+            </view>
+            <view class="pos-box">
+              <text class="pos-k">前后位置</text>
+              <text class="pos-v mono">{{activePlan.front.offsetLabel}}</text>
+              <text class="pos-sub mono">纵向 y = {{activePlan.front.yText}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="mount-item {{activePlan.rear.enabled ? 'is-on' : 'is-off'}}">
+          <view class="row-between">
+            <text class="mount-title">后辅助导轮</text>
+            <text class="mount-badge {{activePlan.rear.enabled ? 'on' : 'off'}}">{{activePlan.rear.statusText}}</text>
+          </view>
+          <view wx:if="{{activePlan.rear.enabled}}" class="pos-grid">
+            <view class="pos-box">
+              <text class="pos-k">左右位置</text>
+              <text class="pos-v mono">{{activePlan.rear.widthLabel}}</text>
+              <text class="pos-sub mono">中心 x = {{activePlan.rear.xText}}</text>
+            </view>
+            <view class="pos-box">
+              <text class="pos-k">前后位置</text>
+              <text class="pos-v mono">{{activePlan.rear.offsetLabel}}</text>
+              <text class="pos-sub mono">纵向 y = {{activePlan.rear.yText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 俯视导轮与前后轮中轴排布简图 -->
+      <view class="blueprint-wrap">
+        <canvas type="2d" id="layoutCanvas" class="layout-canvas"></canvas>
+      </view>
+
+      <view class="meta-foot">
+        <text class="muted mono">直道：{{activePlan.straightText}}</text>
+        <text wx:if="{{activePlan.marginText}}" class="muted mono">{{activePlan.marginText}}</text>
+      </view>
+
+      <view class="stage1-actions">
+        <button class="ui-button sec-btn" bindtap="openTuner">🛠 手动微调辅轮</button>
+        <button class="ui-button primary-button go-sim-main" bindtap="goSimStage">
+          进入双道过弯模拟 →
+        </button>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{stage === 'sim'}}">
+    <view class="panel sim-panel">
+      <view class="sim-toolbar">
+        <view class="lane-pair-pick">
+          <view class="slot-pick">
+            <text class="slot-tag slot-a">左栏</text>
+            <button
+              wx:for="{{simLaneOptions}}"
+              wx:key="id"
+              class="ui-button tiny-lane {{slotAId === item.id ? 'is-active-a' : ''}}"
+              data-slot="A"
+              data-id="{{item.id}}"
+              bindtap="selectSimLane"
+            >{{item.short}}</button>
+          </view>
+          <view class="slot-pick">
+            <text class="slot-tag slot-b">右栏</text>
+            <button
+              wx:for="{{simLaneOptions}}"
+              wx:key="id"
+              class="ui-button tiny-lane {{slotBId === item.id ? 'is-active-b' : ''}}"
+              data-slot="B"
+              data-id="{{item.id}}"
+              bindtap="selectSimLane"
+            >{{item.short}}</button>
+          </view>
+        </view>
+
+        <view class="sim-subbar">
+          <view class="seg-group">
+            <button class="ui-button seg-btn {{simView === 'split' ? 'is-active' : ''}}" data-view="split" bindtap="setSimView">并排对比</button>
+            <button class="ui-button seg-btn {{simView === 'overlay' ? 'is-active' : ''}}" data-view="overlay" bindtap="setSimView">同屏叠图</button>
+          </view>
+          <button class="ui-button seg-btn" bindtap="toggleTurnDir">{{turnDir === 'right' ? '右弯 ↺' : '左弯 ↻'}}</button>
+        </view>
+      </view>
+
+      <view class="canvas-box">
+        <canvas
+          type="2d"
+          id="cornerCanvas"
+          class="corner-canvas"
+          catchtouchstart="onCanvasTouchStart"
+          catchtouchmove="onCanvasTouchMove"
+          catchtouchend="onCanvasTouchEnd"
+          catchtouchcancel="onCanvasTouchEnd"
+        ></canvas>
+      </view>
+
+      <view class="live-strip">
+        <view class="live-row is-a">
+          <text class="live-lane">{{liveA.laneName}}</text>
+          <text class="live-status {{liveA.innerRub ? 'is-warn' : (liveA.auxTouching ? 'is-hit' : '')}}">{{liveA.summary}}</text>
+          <text class="live-yaw mono">{{liveA.collapseTag ? (liveA.collapseTag + ' · ') : ''}}车身偏角 {{liveA.yaw}}°</text>
+        </view>
+        <view class="live-row is-b">
+          <text class="live-lane">{{liveB.laneName}}</text>
+          <text class="live-status {{liveB.innerRub ? 'is-warn' : (liveB.auxTouching ? 'is-hit' : '')}}">{{liveB.summary}}</text>
+          <text class="live-yaw mono">{{liveB.collapseTag ? (liveB.collapseTag + ' · ') : ''}}车身偏角 {{liveB.yaw}}°</text>
+        </view>
+      </view>
+
+      <view class="playback-bar">
+        <view class="row-between">
+          <text class="mini-label">{{stationPhaseText}}</text>
+          <text class="muted mono">按住画面可 2.8× 放大细节</text>
+        </view>
+        <slider
+          class="pos-slider"
+          min="0"
+          max="1000"
+          step="5"
+          value="{{progressPermille}}"
+          activeColor="#c2f279"
+          backgroundColor="#1c2f38"
+          block-size="20"
+          block-color="#e5f9b8"
+          bindchanging="onProgressChanging"
+          bindchange="onProgressChange"
+        />
+        <view class="play-actions">
+          <button class="ui-button play-btn {{playing ? 'is-playing' : ''}}" bindtap="togglePlay">
+            {{playing ? '⏸ 暂停' : '▶ 过弯演示'}}
+          </button>
+          <button class="ui-button sec-btn" bindtap="jumpSteadyCurve">弯中稳态</button>
+          <button class="ui-button sec-btn" bindtap="openTuner">微调辅轮</button>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 按需弹出的辅助导轮微调抽屉（严格受 105×165mm、合法轮径与车轮中轴约束） -->
+  <view wx:if="{{tunerOpen}}" class="drawer-mask" bindtap="closeTuner">
+    <view class="tuner-sheet" catchtap="noop">
+      <view class="row-between sheet-head">
+        <view>
+          <text class="section-title">微调辅助导轮</text>
+          <text class="tuner-reg-strip mono {{tuner.atLengthCap ? 'is-cap' : ''}}">含辅轮全宽 {{tuner.maxWidth}}/105 · 全长 {{tuner.maxLength}}/165mm{{tuner.atLengthCap ? ' (已达165上限)' : ''}}</text>
+        </view>
+        <button class="ui-button edit-chip is-active" bindtap="closeTuner">完成</button>
+      </view>
+
+      <view class="tuner-card">
+        <text class="card-subhead">弹簧滑板缩进上限（弯中受力按需缩进）</text>
+        <view class="dual-cards">
+          <view class="collapse-box">
+            <view class="row-between">
+              <text class="mini-label">龙头滑板</text>
+              <button class="ui-button mini-chip tiny {{tuner.frontCollapseOn ? 'is-active' : ''}}" data-end="front" bindtap="toggleTunerStay">
+                {{tuner.frontCollapseOn ? ('≤' + tuner.frontCollapse + 'mm') : '刚性0'}}
+              </button>
+            </view>
+            <view wx:if="{{tuner.frontCollapseOn}}" class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-end="front" data-delta="-0.1" bindtap="stepTunerStay">−</button>
+              <text class="tuner-val mono">≤{{tuner.frontCollapse}}</text>
+              <button class="ui-button step-btn mini" data-end="front" data-delta="0.1" bindtap="stepTunerStay">＋</button>
+            </view>
+          </view>
+          <view class="collapse-box">
+            <view class="row-between">
+              <text class="mini-label">凤尾滑板</text>
+              <button class="ui-button mini-chip tiny {{tuner.rearCollapseOn ? 'is-active' : ''}}" data-end="rear" bindtap="toggleTunerStay">
+                {{tuner.rearCollapseOn ? ('≤' + tuner.rearCollapse + 'mm') : '刚性0'}}
+              </button>
+            </view>
+            <view wx:if="{{tuner.rearCollapseOn}}" class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-end="rear" data-delta="-0.1" bindtap="stepTunerStay">−</button>
+              <text class="tuner-val mono">≤{{tuner.rearCollapse}}</text>
+              <button class="ui-button step-btn mini" data-end="rear" data-delta="0.1" bindtap="stepTunerStay">＋</button>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="tuner-card">
+        <view class="row-between">
+          <text class="card-subhead">前辅助导轮</text>
+          <view class="sym-group">
+            <button wx:if="{{tuner.frontEnabled}}" class="ui-button mini-chip tiny {{tuner.frontSync ? 'is-active' : 'is-rigid'}}" data-end="front" bindtap="toggleAuxSync">
+              {{tuner.frontSync ? '随龙头缩进' : '固定不缩进'}}
+            </button>
+            <button class="ui-button mini-chip tiny {{tuner.frontEnabled ? 'is-active' : ''}}" data-end="front" bindtap="toggleAuxEnd">
+              {{tuner.frontEnabled ? '已启用' : '未安装'}}
+            </button>
+          </view>
+        </view>
+        <view wx:if="{{tuner.frontEnabled}}" class="tuner-controls">
+          <view class="band-chips mt-12">
+            <button wx:for="{{diamBands}}" wx:key="id" class="ui-button diam-chip {{tuner.frontBand === item.id ? 'is-active' : ''}}" data-end="front" data-band="{{item.id}}" bindtap="selectAuxBand">{{item.label}}</button>
+          </view>
+          <view class="stepper-row mini">
+            <button class="ui-button step-btn mini" data-end="front" data-delta="-0.1" bindtap="stepAuxDiam">−</button>
+            <text class="tuner-val mono">外径 Ø{{tuner.frontDiam}} mm</text>
+            <button class="ui-button step-btn mini" data-end="front" data-delta="0.1" bindtap="stepAuxDiam">＋</button>
+          </view>
+          <view class="tuner-pair">
+            <view class="tuner-col">
+              <text class="mini-label">外缘宽 (x ±{{tuner.frontAbsX}})</text>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="front" data-axis="x" data-delta="-0.05" bindtap="stepAuxCoord">−</button>
+                <text class="tuner-val mono">{{tuner.frontOuterWidth}}</text>
+                <button class="ui-button step-btn mini" data-end="front" data-axis="x" data-delta="0.05" bindtap="stepAuxCoord">＋</button>
+              </view>
+            </view>
+            <view class="tuner-col">
+              <text class="mini-label">{{tuner.frontOffsetLabel}} (y {{tuner.frontY}})</text>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="front" data-axis="y" data-delta="-1" bindtap="stepAuxCoord">−</button>
+                <text class="tuner-val mono">{{tuner.frontOffsetVal}}</text>
+                <button class="ui-button step-btn mini" data-end="front" data-axis="y" data-delta="1" bindtap="stepAuxCoord">＋</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="tuner-card">
+        <view class="row-between">
+          <text class="card-subhead">后辅助导轮</text>
+          <view class="sym-group">
+            <button wx:if="{{tuner.rearEnabled}}" class="ui-button mini-chip tiny {{tuner.rearSync ? 'is-active' : 'is-rigid'}}" data-end="rear" bindtap="toggleAuxSync">
+              {{tuner.rearSync ? '随凤尾缩进' : '固定不缩进'}}
+            </button>
+            <button class="ui-button mini-chip tiny {{tuner.rearEnabled ? 'is-active' : ''}}" data-end="rear" bindtap="toggleAuxEnd">
+              {{tuner.rearEnabled ? '已启用' : '未安装'}}
+            </button>
+          </view>
+        </view>
+        <view wx:if="{{tuner.rearEnabled}}" class="tuner-controls">
+          <view class="band-chips mt-12">
+            <button wx:for="{{diamBands}}" wx:key="id" class="ui-button diam-chip {{tuner.rearBand === item.id ? 'is-active' : ''}}" data-end="rear" data-band="{{item.id}}" bindtap="selectAuxBand">{{item.label}}</button>
+          </view>
+          <view class="stepper-row mini">
+            <button class="ui-button step-btn mini" data-end="rear" data-delta="-0.1" bindtap="stepAuxDiam">−</button>
+            <text class="tuner-val mono">外径 Ø{{tuner.rearDiam}} mm</text>
+            <button class="ui-button step-btn mini" data-end="rear" data-delta="0.1" bindtap="stepAuxDiam">＋</button>
+          </view>
+          <view class="tuner-pair">
+            <view class="tuner-col">
+              <text class="mini-label">外缘宽 (x ±{{tuner.rearAbsX}})</text>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="rear" data-axis="x" data-delta="-0.05" bindtap="stepAuxCoord">−</button>
+                <text class="tuner-val mono">{{tuner.rearOuterWidth}}</text>
+                <button class="ui-button step-btn mini" data-end="rear" data-axis="x" data-delta="0.05" bindtap="stepAuxCoord">＋</button>
+              </view>
+            </view>
+            <view class="tuner-col">
+              <text class="mini-label">{{tuner.rearOffsetLabel}} (y {{tuner.rearY}})</text>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-end="rear" data-axis="y" data-delta="-1" bindtap="stepAuxCoord">−</button>
+                <text class="tuner-val mono">{{tuner.rearOffsetVal}}</text>
+                <button class="ui-button step-btn mini" data-end="rear" data-axis="y" data-delta="1" bindtap="stepAuxCoord">＋</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

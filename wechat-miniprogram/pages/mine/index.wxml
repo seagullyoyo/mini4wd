@@ -3,8 +3,8 @@
   <view class="page-subtitle">本地用户用于区分这台设备上的档案，当前版本不需要注册登录。</view>
 
   <view class="profile-card">
-    <view class="profile-mark">M</view>
-    <view class="profile-copy"><text class="profile-caption">当前本地用户</text><text class="profile-name">{{currentUser.name}}</text><text class="profile-meta">{{motorCount}} 颗马达　·　{{roadbookCount}} 份路书</text></view>
+    <view class="profile-mark">{{currentUser.name ? currentUser.name[0] : 'M'}}</view>
+    <view class="profile-copy"><text class="profile-caption">当前本地用户</text><text class="profile-name">{{currentUser.name}}</text><text class="profile-meta">{{motorCount}} 颗马达　·　{{raceRecordCount}} 条赛绩　·　{{roadbookCount}} 份路书</text></view>
     <text class="profile-status">LOCAL</text>
   </view>
 
@@ -12,7 +12,8 @@
     <view class="panel-title"><text>本机用户</text><button class="ui-button small-button" bindtap="addUser" size="mini" hover-class="button-hover">＋ 新增</button></view>
     <view wx:for="{{users}}" wx:key="id" class="user-row {{item.active ? 'is-active' : ''}}" data-id="{{item.id}}" bindtap="switchUser">
       <view class="user-avatar">{{item.initial}}</view>
-      <view class="user-row-copy"><text class="user-name">{{item.name}}</text><text>{{item.active ? '当前使用' : (item.restoredBackupId ? '从备份恢复' : '仅此设备可见')}}</text></view>
+      <view class="user-row-copy"><text class="user-name">{{item.name}}</text><text>{{item.active ? '当前使用' : (item.restoredBackupId ? '从备份恢复 · 点按切换' : '点按切换到该档案')}}</text></view>
+      <button class="ui-button user-manage-btn" data-id="{{item.id}}" catchtap="manageUser" size="mini">管理</button>
       <text wx:if="{{item.active}}" class="active-check">✓</text>
       <text wx:else class="user-chevron">›</text>
     </view>
@@ -34,10 +35,14 @@
   </view>
 
   <view class="panel future-panel">
-    <view class="panel-title"><text>工具模块</text><text class="muted">ROADMAP</text></view>
-    <view class="module-row"><view class="module-index">02</view><view class="module-copy"><text class="module-name">配速辅助</text><text>理论轮速计算已可使用</text></view><text class="module-state ready">已上线</text></view>
-    <view class="module-row"><view class="module-index">03</view><view class="module-copy"><text class="module-name">赛道路书</text><text>图片分析需配置服务域名</text></view><text class="module-state">可配置</text></view>
-    <view class="module-row" bindtap="showSlowMotion"><view class="module-index">04</view><view class="module-copy"><text class="module-name">精彩回放</text><text>放大框选目标车，追踪回看</text></view><text class="module-state">试用中</text></view>
+    <view class="panel-title"><text>工具直达</text><text class="muted">点按打开</text></view>
+    <view class="module-row" data-url="/pages/motors/index" data-tab="1" bindtap="openTool"><view class="module-index">01</view><view class="module-copy"><text class="module-name">马达车库与语音找马达</text><text>自动体检流水线、自然语言检索与趋势档案</text></view><text class="module-state ready">进入 ›</text></view>
+    <view class="module-row" data-url="/pages/pace/index" data-tab="1" bindtap="openTool"><view class="module-index">02</view><view class="module-copy"><text class="module-name">配速辅助</text><text>实际齿比理论轮速（km/h）计算与常用轮径速查</text></view><text class="module-state ready">进入 ›</text></view>
+    <view class="module-row" data-url="/pages/race/index" data-tab="1" bindtap="openTool"><view class="module-index">03</view><view class="module-copy"><text class="module-name">五圈秒表 & StickS3</text><text>手机大按钮盲按记圈与硬件秒表离线同步</text></view><text class="module-state ready">进入 ›</text></view>
+    <view class="module-row" data-url="/pages/brake/index" data-tab="0" bindtap="openTool"><view class="module-index">04</view><view class="module-copy"><text class="module-name">刹车与蛙腿模拟</text><text>双坡冲突自动寻优与阶梯尺平地离地清单</text></view><text class="module-state ready">进入 ›</text></view>
+    <view class="module-row" data-url="/pages/corner/index" data-tab="0" bindtap="openTool"><view class="module-index">05</view><view class="module-copy"><text class="module-name">弯道副导轮模拟</text><text>1～5道触壁定标、弹簧滑板与卡尺装车坐标</text></view><text class="module-state ready">进入 ›</text></view>
+    <view class="module-row" data-url="/pages/roadbook/index" data-tab="0" bindtap="openTool"><view class="module-index">06</view><view class="module-copy"><text class="module-name">赛道路书</text><text>跑道图像识别与三维走线方案</text></view><text class="module-state">进入 ›</text></view>
+    <view class="module-row" bindtap="showSlowMotion"><view class="module-index">07</view><view class="module-copy"><text class="module-name">精彩回放</text><text>放大框选目标车，追踪回看</text></view><text class="module-state">进入 ›</text></view>
   </view>
 
   <view class="mine-disclaimer">当前没有自动云备份。仅保存到小程序内或复制到剪贴板，不能防止清理数据后丢失。请将文件保存到微信收藏；清理全部微信数据前，再下载一份到电脑或其他外部存储。恢复时将 JSON 文件发到聊天，再点“从文件恢复”。</view>

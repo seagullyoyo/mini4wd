@@ -2,7 +2,7 @@
   "libVersion": "3.17.4",
   "projectname": "mini4wd-kit",
   "setting": {
-    "urlCheck": true,
+    "urlCheck": false,
     "coverView": true,
     "lazyloadPlaceholderEnable": false,
     "skylineRenderEnable": false,

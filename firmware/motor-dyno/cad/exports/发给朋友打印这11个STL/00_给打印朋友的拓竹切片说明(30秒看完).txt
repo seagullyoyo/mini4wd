@@ -1,0 +1,22 @@
+【MINI4WD 测功台 R7 (分体零返工终版) — 拓竹 Bambu Studio 切片说明（全套免支撑 Support = 关）】
+
+本文件夹内共 11 个 .stl 文件，均已预先旋转贴平热床 Z=0（连 A1 mini 180×180 也可一盘放下）！
+直接拖入 Bambu Studio 即可，请勿自动翻转方向，全程【关闭支撑 (Support = OFF)】！
+
+■ 第 1 盘：主体底盒与全包顶盖（推荐：PETG · 0.20mm 层高 · 4 层墙 · 25% 螺旋体 Gyroid 填充 · 支撑：关）
+  1. 01A_Modular_Base_Box.stl        × 1 个（146×138×39mm 主底盒）
+  2. 03_Unified_Tech_Cover.stl       × 1 个（已预倒放贴平 PEI 板）
+
+■ 第 2 盘：分体快装小模块（共约 39g，可合在一盘打！务必用 PETG，勿用脆 PLA · 0.20mm 层高 · 4 层墙 · 30% 填充 · 支撑：关）
+  3. 01B_Modular_Motor_Cradle.stl    × 1 个（22g 独立马达座）
+  4. 02B_Adjustable_VRail_Bar.stl    × 1 个（5g 可调燕尾压条，配合旧蓝色三角棱滑块使用）
+  5. 04A_Motor_Clamp_Std.stl         × 1 个（2g 窄弹扣-标准，已预侧躺保证弹臂不断裂）
+  6. 04B_Motor_Clamp_Tight.stl       × 1 个（2g 窄弹扣-紧配，同盘顺手一起打了双保险）
+  7. 07_DropIn_Kelvin_Contact_Block.stl × 1 个（3g 桌面预焊导电小座）
+  8. 08_Slotted_TCRT5000_Bracket.stl × 1 个（5g 腰孔调焦光耦支座）
+
+■ 第 3 盘：直径18 精密 8T 测速白帽（共约 4g，务必用【白色】PLA 或 PETG + 0.12mm 精细层高！）
+  9.  05_Flanged_Optical_Cap_CL002.stl × 1 个
+  10. 05_Flanged_Optical_Cap_CL005.stl × 1 个
+  11. 05_Flanged_Optical_Cap_CL008.stl × 1 个
+      关键切片设置：0.12mm 层高 · 墙生成器选【Arachne】· 100% 实心填充 · 外墙速度 40 mm/s · 支撑：关

@@ -57,6 +57,7 @@ class DynoBle {
   }
 
   async connect(deviceId) {
+    if (this.onValue || this.onConnection) this.close();
     const generation = this.generation;
     const check = () => { if (generation !== this.generation) throw new Error("已取消连接"); };
     this.deviceId = deviceId;
@@ -145,6 +146,7 @@ class DynoBle {
     this.serviceId = "";
     this.rxId = "";
     this.state = null;
+    this.assembler = new protocol.Assembler();
   }
 
   async disconnect() {

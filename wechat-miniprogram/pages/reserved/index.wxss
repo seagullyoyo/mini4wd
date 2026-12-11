@@ -2,11 +2,25 @@
 .drawer-module { margin-top: 14rpx; overflow: hidden; border: 1rpx solid rgba(198,221,221,.16); border-radius: 14rpx; background: #10191e; }
 .drawer-module.is-open { border-color: rgba(115,217,208,.34); }
 .drawer-trigger { display: flex; width: 100%; min-height: 104rpx; padding: 20rpx 22rpx; align-items: center; justify-content: space-between; text-align: left; }
-.drawer-trigger > view { display: flex; min-width: 0; flex-direction: column; align-items: center; text-align: center; }
+.drawer-trigger > view { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; text-align: left; }
+.drawer-title-row { display: flex; align-items: center; gap: 12rpx; }
 .drawer-title { color: #dce9df; font-size: 29rpx; font-weight: 600; }
-.drawer-summary { margin-top: 6rpx; color: #91a6a5; font-size: 22rpx; text-align: center; }
+.drawer-badge { padding: 2rpx 10rpx; border-radius: 6rpx; background: rgba(238,185,104,.12); color: #d5b87e; font-size: 20rpx; font-weight: 500; }
+.drawer-summary { margin-top: 6rpx; color: #91a6a5; font-size: 22rpx; text-align: left; line-height: 1.45; }
 .drawer-chevron { flex: 0 0 auto; margin-left: 16rpx; color: #c2f279; font-size: 34rpx; font-weight: 300; }
 .drawer-content { padding: 0 22rpx 22rpx; border-top: 1rpx solid rgba(198,221,221,.1); }
 .drawer-section { display: flex; padding-top: 18rpx; flex-direction: column; color: #a8b9b3; font-size: 24rpx; line-height: 1.65; }
 .drawer-label { margin-bottom: 4rpx; color: #c2f279; font-size: 22rpx; }
 .drawer-action { width: 100%; min-height: 76rpx; margin-top: 20rpx; }
+.diag-recorder-box { margin-top: 18rpx; padding: 20rpx; border: 1rpx solid rgba(115,217,208,.22); border-radius: 12rpx; background: #0c1519; }
+.diag-record-status { display: flex; align-items: center; justify-content: center; color: #8fa8a8; font-size: 22rpx; }
+.diag-record-dot { width: 10rpx; height: 10rpx; margin-right: 10rpx; border-radius: 50%; background: #8ba39e; }
+.diag-waveform { display: flex; align-items: center; justify-content: center; height: 84rpx; margin: 10rpx 0 14rpx; }
+.diag-waveform > view { width: 5rpx; height: 22rpx; margin: 0 9rpx; border-radius: 4rpx; background: rgba(115,217,208,.3); }
+.diag-waveform > view:nth-child(3n) { height: 52rpx; }
+.diag-waveform > view:nth-child(3n + 2) { height: 34rpx; }
+.diag-waveform > view:nth-child(6) { height: 72rpx; background: rgba(194,242,121,.42); }
+.app-page .diag-record-btn { width: 100%; min-height: 76rpx; border: 1rpx solid rgba(115,217,208,.32); border-radius: 12rpx; background: rgba(115,217,208,.07); color: #b7ded2; font-size: 25rpx; opacity: 1; }
+.diag-type-list { display: flex; flex-direction: column; gap: 8rpx; margin-top: 6rpx; }
+.diag-type-item { display: flex; align-items: baseline; padding-top: 8rpx; border-top: 1rpx solid rgba(198,221,221,.07); color: #b8c8c0; font-size: 23rpx; line-height: 1.5; }
+.diag-type-idx { flex: 0 0 46rpx; color: #90baa7; font-family: monospace; font-size: 22rpx; }

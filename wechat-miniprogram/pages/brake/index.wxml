@@ -1,0 +1,478 @@
+<view class="app-page brake-page">
+  <view class="stage-bar" role="tablist">
+    <button class="ui-button stage-pill {{stage === 'setup' ? 'is-active' : ''}}" data-stage="setup" bindtap="switchStage">
+      <text class="stage-num">01</text>
+      <text>车况与难点</text>
+    </button>
+    <button class="ui-button stage-pill {{stage === 'suggest' ? 'is-active' : ''}}" data-stage="suggest" bindtap="switchStage">
+      <text class="stage-num">02</text>
+      <text>设定建议</text>
+      <view wx:if="{{hasSuggestion}}" class="stage-dot"></view>
+    </button>
+    <button class="ui-button stage-pill {{stage === 'demo' ? 'is-active' : ''}}" data-stage="demo" bindtap="switchStage">
+      <text class="stage-num">03</text>
+      <text>双坡演示</text>
+    </button>
+  </view>
+
+  <block wx:if="{{stage === 'setup'}}">
+    <view class="panel compact-panel">
+      <view class="panel-title">
+        <text>基础车况参数</text>
+        <text class="pill healthy mono">底盘离地 {{clearanceSummary.chassis}}mm</text>
+      </view>
+
+      <view class="sub-block">
+        <view class="row-between">
+          <text class="field-label compact-label">主轮外径 (mm)</text>
+          <view class="preset-chips">
+            <button wx:for="{{wheelPresets}}" wx:key="*this" class="ui-button mini-chip {{form.wheelDiameter === item ? 'is-active' : ''}}" data-val="{{item}}" bindtap="selectWheelPreset">{{item}}</button>
+          </view>
+        </view>
+        <view class="stepper-row">
+          <button class="ui-button step-btn" data-field="wheelDiameter" data-delta="-0.1" bindtap="stepBaseField">−</button>
+          <input class="field-input compact-input mono" type="digit" value="{{form.wheelDiameter}}" data-field="wheelDiameter" bindblur="onBaseFieldBlur" />
+          <button class="ui-button step-btn" data-field="wheelDiameter" data-delta="0.1" bindtap="stepBaseField">＋</button>
+        </view>
+      </view>
+
+      <view class="tray-cards">
+        <view class="tray-card">
+          <view class="tray-card-head">
+            <text class="tray-title">前托板</text>
+            <text class="muted mono">底离地 {{clearanceSummary.frontTray}}mm</text>
+          </view>
+          <view class="mini-field">
+            <text class="mini-label">抬高 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-side="front" data-field="lift" data-delta="-0.5" bindtap="stepMountField">−</button>
+              <input class="field-input compact-input mini mono" type="text" value="{{form.frontLift}}" data-side="front" data-field="lift" bindblur="onMountFieldBlur" />
+              <button class="ui-button step-btn mini" data-side="front" data-field="lift" data-delta="0.5" bindtap="stepMountField">＋</button>
+            </view>
+          </view>
+          <view class="mini-field">
+            <text class="mini-label">长度·距前轴 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-side="front" data-field="length" data-delta="-1" bindtap="stepMountField">−</button>
+              <input class="field-input compact-input mini mono" type="digit" value="{{form.frontLength}}" data-side="front" data-field="length" bindblur="onMountFieldBlur" />
+              <button class="ui-button step-btn mini" data-side="front" data-field="length" data-delta="1" bindtap="stepMountField">＋</button>
+            </view>
+          </view>
+        </view>
+
+        <view class="tray-card is-rear">
+          <view class="tray-card-head">
+            <text class="tray-title">后托板</text>
+            <text class="muted mono">底离地 {{clearanceSummary.rearTray}}mm</text>
+          </view>
+          <view class="mini-field">
+            <text class="mini-label">抬高 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-side="rear" data-field="lift" data-delta="-0.5" bindtap="stepMountField">−</button>
+              <input class="field-input compact-input mini mono" type="text" value="{{form.rearLift}}" data-side="rear" data-field="lift" bindblur="onMountFieldBlur" />
+              <button class="ui-button step-btn mini" data-side="rear" data-field="lift" data-delta="0.5" bindtap="stepMountField">＋</button>
+            </view>
+          </view>
+          <view class="mini-field">
+            <text class="mini-label">长度·距后轴 (mm)</text>
+            <view class="stepper-row mini">
+              <button class="ui-button step-btn mini" data-side="rear" data-field="length" data-delta="-1" bindtap="stepMountField">−</button>
+              <input class="field-input compact-input mini mono" type="digit" value="{{form.rearLength}}" data-side="rear" data-field="length" bindblur="onMountFieldBlur" />
+              <button class="ui-button step-btn mini" data-side="rear" data-field="length" data-delta="1" bindtap="stepMountField">＋</button>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <button class="ui-button adv-toggle" bindtap="toggleAdvancedGeo">
+        <text>校准轴距与底盘基准（默认 L={{form.wheelbase}} / 距轴 {{form.frameDrop}}mm）</text>
+        <text class="adv-arrow">{{showAdvancedGeo ? '收起 ▲' : '展开 ▼'}}</text>
+      </button>
+      <view wx:if="{{showAdvancedGeo}}" class="field-grid adv-grid">
+        <view class="form-field">
+          <text class="field-label compact-label">主轮轴距 L (mm)</text>
+          <input class="field-input compact-input mono" type="digit" value="{{form.wheelbase}}" data-field="wheelbase" bindblur="onBaseFieldBlur" />
+        </view>
+        <view class="form-field">
+          <text class="field-label compact-label">底盘下缘距轴 (mm)</text>
+          <input class="field-input compact-input mono" type="digit" value="{{form.frameDrop}}" data-field="frameDrop" bindblur="onBaseFieldBlur" />
+        </view>
+      </view>
+    </view>
+
+    <view class="panel compact-panel">
+      <view class="panel-title">
+        <text>同车双坡难点冲突</text>
+        <button class="ui-button swap-pill" bindtap="swapRamps">⇄ 对调 A/B</button>
+      </view>
+      <text class="conflict-hint">目标：让同一台车在「坡 A」尽可能强刹减速，而在「坡 B」不蹭刹少掉速。</text>
+
+      <view class="ramp-box is-a">
+        <view class="ramp-box-head">
+          <view class="ramp-badge a">坡 A · 希望重刹</view>
+          <text class="ramp-desc">{{rampADesc}}</text>
+        </view>
+        <view class="ramp-chip-grid three-cols">
+          <button wx:for="{{rampOptions}}" wx:key="key" class="ui-button ramp-chip {{rampAKey === item.key ? 'is-active-a' : ''}}" data-slot="A" data-key="{{item.key}}" bindtap="selectRampPreset">{{item.label}}</button>
+        </view>
+        <view wx:if="{{rampAKey === 'custom'}}" class="custom-arc-panel">
+          <view class="row-between">
+            <text class="mini-label">曲率 κ / mm⁻¹（0 为平地）</text>
+            <text class="muted mono">{{customRadiusTextA}}</text>
+          </view>
+          <view class="stepper-row mini">
+            <button class="ui-button step-btn mini" data-slot="A" data-delta="-0.0002" bindtap="stepCustomKappa">−</button>
+            <input class="field-input compact-input mini mono" type="digit" value="{{customKappaA}}" data-slot="A" bindblur="onCustomKappaBlur" />
+            <button class="ui-button step-btn mini" data-slot="A" data-delta="0.0002" bindtap="stepCustomKappa">＋</button>
+          </view>
+          <slider
+            class="kappa-slider"
+            min="0"
+            max="600"
+            step="5"
+            value="{{customSliderA}}"
+            activeColor="#c2f279"
+            backgroundColor="#16252c"
+            block-size="18"
+            data-slot="A"
+            bindchanging="onCustomSliderChanging"
+            bindchange="onCustomSliderChange"
+          />
+        </view>
+      </view>
+
+      <view class="ramp-box is-b">
+        <view class="ramp-box-head">
+          <view class="ramp-badge b">坡 B · 希望放行</view>
+          <text class="ramp-desc">{{rampBDesc}}</text>
+        </view>
+        <view class="ramp-chip-grid three-cols">
+          <button wx:for="{{rampOptions}}" wx:key="key" class="ui-button ramp-chip {{rampBKey === item.key ? 'is-active-b' : ''}}" data-slot="B" data-key="{{item.key}}" bindtap="selectRampPreset">{{item.label}}</button>
+        </view>
+        <view wx:if="{{rampBKey === 'custom'}}" class="custom-arc-panel">
+          <view class="row-between">
+            <text class="mini-label">曲率 κ / mm⁻¹（0 为平地）</text>
+            <text class="muted mono">{{customRadiusTextB}}</text>
+          </view>
+          <view class="stepper-row mini">
+            <button class="ui-button step-btn mini" data-slot="B" data-delta="-0.0002" bindtap="stepCustomKappa">−</button>
+            <input class="field-input compact-input mini mono" type="digit" value="{{customKappaB}}" data-slot="B" bindblur="onCustomKappaBlur" />
+            <button class="ui-button step-btn mini" data-slot="B" data-delta="0.0002" bindtap="stepCustomKappa">＋</button>
+          </view>
+          <slider
+            class="kappa-slider"
+            min="0"
+            max="600"
+            step="5"
+            value="{{customSliderB}}"
+            activeColor="#95a6ff"
+            backgroundColor="#16252c"
+            block-size="18"
+            data-slot="B"
+            bindchanging="onCustomSliderChanging"
+            bindchange="onCustomSliderChange"
+          />
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{validationError}}" class="warn-banner">{{validationError}}</view>
+
+    <view class="cta-stack">
+      <button class="ui-button primary-button full-button cta-main" disabled="{{computing}}" bindtap="runOptimize">
+        {{computing ? '正在寻优 ' + computePct + '%…' : '⚡ 生成最优刹车与蛙腿建议'}}
+      </button>
+      <view class="cta-sub-row">
+        <button class="ui-button quiet-button small-button sub-action" bindtap="goDemoDirect">直接看双坡对比演示 →</button>
+        <button class="ui-button quiet-button small-button" bindtap="resetAll">恢复默认</button>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{stage === 'suggest'}}">
+    <view wx:if="{{!hasSuggestion}}" class="panel empty-panel">
+      <text class="empty-title">尚未生成当前车况的推荐方案</text>
+      <text class="muted">自动对比前后海绵与前/腰/后蛙腿全部 24 种装法，找出「坡 A 强刹、坡 B 不蹭或少蹭」的最优贴车尺寸。</text>
+      <button class="ui-button primary-button full-button cta-main" disabled="{{computing}}" bindtap="runOptimize">
+        {{computing ? '正在寻优 ' + computePct + '%…' : '⚡ 立即计算 Top 3 设定建议'}}
+      </button>
+    </view>
+
+    <block wx:if="{{hasSuggestion && !suggestionFeasible}}">
+      <view class="panel warn-panel">
+        <view class="panel-title">
+          <text>当前双坡无需贴海绵或蛙腿</text>
+          <text class="pill warn">不贴白不贴</text>
+        </view>
+        <text class="warn-detail">{{infeasibleReason}}</text>
+        <text class="muted">已保持「不贴海绵、不装蛙腿」的零阻力设定，避免坡 B 比坡 A 蹭得更凶反而拖慢圈速。</text>
+        <view class="cta-sub-row top-gap">
+          <button wx:if="{{!identicalTerrains}}" class="ui-button primary-button small-button sub-action" bindtap="swapAndReoptimize">⇄ 对调 A/B 坡道并重算</button>
+          <button class="ui-button quiet-button small-button" data-stage="setup" bindtap="switchStage">修改托板/胎径</button>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{hasSuggestion && suggestionFeasible}}">
+      <view wx:if="{{topPlans.length}}" class="plan-tabs">
+        <button wx:for="{{topPlans}}" wx:key="rank" class="ui-button plan-tab {{selectedRank === item.rank ? 'is-active' : ''}}" data-rank="{{item.rank}}" bindtap="selectPlanRank">
+          <view class="plan-tab-top">
+            <text class="plan-rank">Top {{item.rank}}</text>
+            <text class="plan-tag">{{item.tag}}</text>
+          </view>
+          <text class="plan-score mono">{{item.leftFeel}} {{item.leftStrength}} · B {{item.rightRatioText}}</text>
+        </button>
+      </view>
+
+      <view class="panel compact-panel">
+        <view wx:if="{{selectedRank === 0}}" class="row-between" style="margin-bottom:12rpx">
+          <text class="pill healthy">{{activePlan.tag}}</text>
+          <text class="muted" style="font-size:21rpx">点击上方 Top 1–3 可切回推荐方案</text>
+        </view>
+        <view class="effect-grid">
+          <view class="effect-card is-a">
+            <text class="effect-label">坡 A · {{rampAName}}（{{activePlan.leftFeel}}）</text>
+            <text class="effect-main mono">制动 {{activePlan.leftStrength}} <text class="effect-pct">(擦坡 {{activePlan.leftRatioText}})</text></text>
+            <text class="effect-sub mono">擦地面积 {{activePlan.leftArea}}mm² · 行程 {{activePlan.leftLen}}mm · 切入角 {{activePlan.leftAngle}}°</text>
+          </view>
+          <view class="effect-card is-b">
+            <text class="effect-label">坡 B · {{rampBName}}（{{activePlan.rightFeel}}）</text>
+            <text class="effect-main mono">拖刹 {{activePlan.rightStrength}} <text class="effect-pct">({{activePlan.rightRatioText}})</text></text>
+            <text class="effect-sub mono">{{activePlan.rightSub}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="panel compact-panel blueprint-panel">
+        <view class="panel-title">
+          <text>平地装配细节图</text>
+          <view class="zoom-seg">
+            <button class="ui-button zoom-pill {{blueprintZoom === 'full' ? 'is-active' : ''}}" data-zoom="full" bindtap="setBlueprintZoom">整车</button>
+            <button class="ui-button zoom-pill {{blueprintZoom === 'front' ? 'is-active' : ''}}" data-zoom="front" bindtap="setBlueprintZoom">前刹 3×</button>
+            <button class="ui-button zoom-pill {{blueprintZoom === 'rear' ? 'is-active' : ''}}" data-zoom="rear" bindtap="setBlueprintZoom">尾刹 3×</button>
+          </view>
+        </view>
+        <canvas type="2d" id="blueprint-canvas" class="blueprint-canvas" />
+        <view class="blueprint-legend">
+          <text>左尾 → 右头</text>
+          <view class="legend-tags">
+            <text class="legend-item"><text class="legend-dot tray"></text>托板</text>
+            <text class="legend-item"><text class="legend-dot brake"></text>海绵</text>
+            <text class="legend-item"><text class="legend-dot frog"></text>蛙腿</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="panel compact-panel setup-panel">
+        <view class="panel-title">
+          <text>设定清单</text>
+          <text class="setup-gap-badge mono">最低离地 {{activePlan.flatGapText}}</text>
+        </view>
+        <block wx:if="{{activePlan.setupRows.length}}">
+          <view class="setup-table">
+            <view class="setup-head">
+              <text class="col-part">部位</text>
+              <text class="col-spec">规格</text>
+              <text class="col-pos">位置</text>
+              <text class="col-check">阶梯尺/基准</text>
+            </view>
+            <view wx:for="{{activePlan.setupRows}}" wx:key="key" class="setup-row">
+              <view class="col-part">
+                <text class="part-dot {{item.kind}}"></text>
+                <text class="part-name">{{item.name}}</text>
+              </view>
+              <text class="col-spec mono">{{item.specText}}</text>
+              <text class="col-pos mono">{{item.posText}}</text>
+              <text class="col-check mono {{item.kind}}">{{item.checkText}}</text>
+            </view>
+          </view>
+        </block>
+        <view wx:else class="setup-empty">全部不装 · 保持裸车无附加阻力</view>
+        <view wx:if="{{activePlan.offSummaryText}}" class="setup-off-foot">未启用：{{activePlan.offSummaryText}}</view>
+      </view>
+
+      <view class="cta-stack">
+        <button class="ui-button primary-button full-button cta-main" data-stage="demo" bindtap="switchStage">▶ 进入双坡冲突动态演示</button>
+        <view class="cta-sub-row">
+          <button class="ui-button quiet-button small-button sub-action" bindtap="openTuner">🛠 手动微调</button>
+          <button class="ui-button quiet-button small-button sub-action" data-stage="setup" bindtap="switchStage">← 改车况</button>
+          <button class="ui-button quiet-button small-button" bindtap="runOptimize">重算</button>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <block wx:if="{{stage === 'demo'}}">
+    <view class="demo-toolbar">
+      <view class="demo-pair-tags">
+        <text class="pair-tag a">A {{rampAName}}</text>
+        <text class="muted">vs</text>
+        <text class="pair-tag b">B {{rampBName}}</text>
+      </view>
+      <view class="zoom-seg">
+        <button class="ui-button zoom-pill {{demoView === 'split' ? 'is-active' : ''}}" data-view="split" bindtap="setDemoView">上下双轨</button>
+        <button class="ui-button zoom-pill {{demoView === 'overlay' ? 'is-active' : ''}}" data-view="overlay" bindtap="setDemoView">叠影对比</button>
+      </view>
+    </view>
+
+    <view class="canvas-card">
+      <canvas
+        type="2d"
+        id="brake-sim-canvas"
+        class="brake-sim-canvas"
+        catchtouchstart="onCanvasTouchStart"
+        catchtouchmove="onCanvasTouchMove"
+        catchtouchend="onCanvasTouchEnd"
+        catchtouchcancel="onCanvasTouchEnd"
+      />
+      <view class="canvas-legend">
+        <view class="legend-item"><view class="dot green"></view><text>接地</text></view>
+        <view class="legend-item"><view class="dot orange"></view><text>离地</text></view>
+        <view class="legend-item"><view class="dot blue"></view><text>蛙腿</text></view>
+        <view class="legend-item"><view class="dot pink"></view><text>托板</text></view>
+        <view class="legend-item"><view class="dot foam"></view><text>海绵</text></view>
+        <text class="loupe-tip">按住滑动开启 2.8× 放大镜</text>
+      </view>
+    </view>
+
+    <view class="panel compact-panel play-panel">
+      <view class="row-between">
+        <text class="mono progress-label">沿坡推进 {{progressMmText}}</text>
+        <button class="ui-button jump-pill" bindtap="jumpToPeakBrake">🎯 跳至最大擦刹点</button>
+      </view>
+      <slider
+        class="pos-slider"
+        min="0"
+        max="1000"
+        step="2"
+        value="{{progressPermille}}"
+        activeColor="#73d9d0"
+        backgroundColor="#1a2c34"
+        block-size="20"
+        bindchanging="onProgressChanging"
+        bindchange="onProgressChange"
+      />
+      <view class="play-btn-row">
+        <button class="ui-button {{playing ? 'play-active-btn' : 'primary-button'}} play-main-btn" bindtap="togglePlay">
+          {{playing ? '⏸ 暂停演示' : '▶ 沿坡演示'}}
+        </button>
+        <button class="ui-button quiet-button speed-btn mono" bindtap="cycleSpeed">{{playSpeed}}×</button>
+        <button class="ui-button quiet-button tuner-btn" bindtap="openTuner">🛠 微调部件</button>
+      </view>
+    </view>
+
+    <view class="panel compact-panel">
+      <view class="panel-title">
+        <text>当前位置 A/B 关键间隙对比</text>
+        <button class="ui-button swap-pill" bindtap="runOptimize">⚡ 重新寻优</button>
+      </view>
+      <view class="compare-head-row">
+        <text class="col-part">部位</text>
+        <text class="col-slot a">坡 A ({{liveA.pitch}}°)</text>
+        <text class="col-slot b">坡 B ({{liveB.pitch}}°)</text>
+      </view>
+      <view wx:for="{{compareRows}}" wx:key="key" class="compare-data-row {{item.highlight ? 'is-diff' : ''}}">
+        <text class="col-part">{{item.name}}</text>
+        <text class="col-slot mono {{item.touchA ? 'touch-a' : 'muted'}}">{{item.textA}}</text>
+        <text class="col-slot mono {{item.warnB ? 'touch-b' : 'clear-b'}}">{{item.textB}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{tunerOpen}}" class="modal-mask" bindtap="closeTuner">
+    <view class="modal-sheet tuner-sheet" catchtap="noop">
+      <view class="modal-heading">
+        <text>手动微调海绵与蛙腿</text>
+        <button class="ui-button modal-close" bindtap="closeTuner">✕</button>
+      </view>
+
+      <view class="tuner-tabs">
+        <button class="ui-button tuner-tab {{tunerTab === 'brakes' ? 'is-active' : ''}}" data-tab="brakes" bindtap="setTunerTab">刹车海绵 ({{activeBrakeCount}})</button>
+        <button class="ui-button tuner-tab {{tunerTab === 'frogs' ? 'is-active' : ''}}" data-tab="frogs" bindtap="setTunerTab">蛙腿导轮 ({{activeFrogCount}})</button>
+      </view>
+
+      <block wx:if="{{tunerTab === 'brakes'}}">
+        <view wx:if="{{flatBrakeWarn}}" class="warn-banner">{{flatBrakeWarn}}</view>
+        <view wx:for="{{tunerBrakes}}" wx:key="id" class="tuner-card">
+          <view class="row-between">
+            <view>
+              <text class="tuner-title">{{item.name}}</text>
+              <text class="tuner-sub">{{item.bevelHint}} · 阶梯尺平地离地 {{item.flatGapText}}</text>
+            </view>
+            <switch checked="{{item.enabled}}" color="#73d9d0" data-id="{{item.id}}" bindchange="onToggleBrake" />
+          </view>
+          <block wx:if="{{item.enabled}}">
+            <view class="tuner-line">
+              <text class="mini-label">厚端厚度</text>
+              <view class="preset-chips">
+                <button wx:for="{{thickOptions}}" wx:for-item="th" wx:key="*this" class="ui-button mini-chip {{item.thickness === th ? 'is-active' : ''}}" data-id="{{item.id}}" data-thick="{{th}}" bindtap="onSelectBrakeThick">{{th}}mm</button>
+              </view>
+            </view>
+            <view class="tuner-grid">
+              <view class="mini-field">
+                <text class="mini-label">薄端 {{item.thin}} mm</text>
+                <view class="stepper-row mini">
+                  <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="thin" data-delta="-0.1" bindtap="stepBrakeField">−</button>
+                  <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="thin" data-delta="0.1" bindtap="stepBrakeField">＋</button>
+                </view>
+              </view>
+              <view class="mini-field">
+                <text class="mini-label">长度 {{item.length}} mm</text>
+                <view class="stepper-row mini">
+                  <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="length" data-delta="-1" bindtap="stepBrakeField">−</button>
+                  <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="length" data-delta="1" bindtap="stepBrakeField">＋</button>
+                </view>
+              </view>
+            </view>
+            <view class="mini-field top-mini">
+              <view class="row-between">
+                <text class="mini-label">{{item.edgeLabel}}：{{item.edgeDist}} mm</text>
+                <text class="muted mono">范围 0–{{item.maxEdge}}mm</text>
+              </view>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="edgeDist" data-delta="-0.5" bindtap="stepBrakeField">− 0.5</button>
+                <button class="ui-button step-btn mini" data-id="{{item.id}}" data-field="edgeDist" data-delta="0.5" bindtap="stepBrakeField">＋ 0.5</button>
+              </view>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <block wx:if="{{tunerTab === 'frogs'}}">
+        <view wx:if="{{flatFrogWarn}}" class="warn-banner">{{flatFrogWarn}}</view>
+        <view wx:for="{{tunerFrogs}}" wx:key="id" class="tuner-card">
+          <view class="row-between">
+            <view>
+              <text class="tuner-title">{{item.name}}</text>
+              <text class="tuner-sub">高度与{{item.trayName}}齐平 · 平地离地 {{item.flatGapText}}</text>
+            </view>
+            <switch checked="{{item.enabled}}" color="#73d9d0" data-id="{{item.id}}" bindchange="onToggleFrog" />
+          </view>
+          <block wx:if="{{item.enabled}}">
+            <view class="tuner-line">
+              <text class="mini-label">轴承规格</text>
+              <view class="preset-chips">
+                <button wx:for="{{frogSpecs}}" wx:for-item="sp" wx:key="preset" class="ui-button mini-chip {{item.preset === sp.preset ? 'is-active' : ''}}" data-id="{{item.id}}" data-preset="{{sp.preset}}" bindtap="onSelectFrogPreset">{{sp.label}}</button>
+              </view>
+            </view>
+            <view class="mini-field top-mini">
+              <view class="row-between">
+                <text class="mini-label">距{{item.axleName}}水平距离：{{item.axleDist}} mm</text>
+                <text class="muted mono">{{item.minDist}}–{{item.maxDist}}mm</text>
+              </view>
+              <view class="stepper-row mini">
+                <button class="ui-button step-btn mini" data-id="{{item.id}}" data-delta="-0.5" bindtap="stepFrogDist">− 0.5</button>
+                <button class="ui-button step-btn mini" data-id="{{item.id}}" data-delta="0.5" bindtap="stepFrogDist">＋ 0.5</button>
+              </view>
+            </view>
+          </block>
+        </view>
+      </block>
+
+      <view class="cta-sub-row top-gap">
+        <button class="ui-button quiet-button small-button sub-action" bindtap="runOptimize">⚡ 重新一键寻优</button>
+        <button class="ui-button primary-button small-button sub-action" bindtap="closeTuner">完成并查看演示</button>
+      </view>
+    </view>
+  </view>
+</view>

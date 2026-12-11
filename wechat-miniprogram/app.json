@@ -5,6 +5,9 @@
     "pages/race/index",
     "pages/roadbook/index",
     "pages/slow-motion/index",
+    "pages/brake/index",
+    "pages/corner/index",
+    "pages/battery/index",
     "pages/reserved/index",
     "pages/mine/index"
   ],
@@ -16,16 +19,41 @@
     "backgroundTextStyle": "light"
   },
   "tabBar": {
-    "color": "#6f858d",
-    "selectedColor": "#e3f6b7",
-    "backgroundColor": "#050b0f",
-    "borderStyle": "white",
+    "color": "#728990",
+    "selectedColor": "#c2f279",
+    "backgroundColor": "#0c1419",
+    "borderStyle": "black",
     "list": [
-      { "pagePath": "pages/motors/index", "text": "马达管理" },
-      { "pagePath": "pages/pace/index", "text": "配速辅助" },
-      { "pagePath": "pages/race/index", "text": "赛中工具" },
-      { "pagePath": "pages/reserved/index", "text": "预留功能" },
-      { "pagePath": "pages/mine/index", "text": "我的" }
+      {
+        "pagePath": "pages/motors/index",
+        "text": "马达",
+        "iconPath": "assets/tabs/motors.png",
+        "selectedIconPath": "assets/tabs/motors-active.png"
+      },
+      {
+        "pagePath": "pages/pace/index",
+        "text": "配速",
+        "iconPath": "assets/tabs/pace.png",
+        "selectedIconPath": "assets/tabs/pace-active.png"
+      },
+      {
+        "pagePath": "pages/race/index",
+        "text": "赛中",
+        "iconPath": "assets/tabs/race.png",
+        "selectedIconPath": "assets/tabs/race-active.png"
+      },
+      {
+        "pagePath": "pages/reserved/index",
+        "text": "进阶",
+        "iconPath": "assets/tabs/reserved.png",
+        "selectedIconPath": "assets/tabs/reserved-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "assets/tabs/mine.png",
+        "selectedIconPath": "assets/tabs/mine-active.png"
+      }
     ]
   },
   "style": "v2",

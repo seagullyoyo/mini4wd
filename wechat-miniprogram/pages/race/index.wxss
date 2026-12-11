@@ -46,27 +46,33 @@
 .records-heading { display: flex; align-items: flex-end; justify-content: space-between; margin: 32rpx 0 14rpx; }
 .records-actions { display: flex; align-items: center; gap: 10rpx; }
 .records-title { margin-top: 8rpx; color: #dce6df; font-size: 31rpx; }
+.records-sub { margin-top: 4rpx; color: #7f9797; font-size: 20rpx; }
 .app-page .mine-filter { min-height: 64rpx; padding: 8rpx 14rpx; border: 1rpx solid rgba(115,217,208,.22); border-radius: 9rpx; color: #9bb5ae; font-size: 21rpx; }
 .app-page .mine-filter.active { border-color: rgba(194,242,121,.35); color: #c2f279; background: rgba(194,242,121,.07); }
 .clear-records { min-height: 64rpx; padding: 8rpx 13rpx; border: 1rpx solid rgba(239,130,122,.25); border-radius: 9rpx; color: #d7978f; font-size: 21rpx; }
 .record-swipe { position: relative; margin-top: 12rpx; overflow: hidden; border-radius: 14rpx; }
 .record-card { position: relative; display: flex; align-items: flex-start; margin-top: 0; padding: 18rpx; border: 1rpx solid rgba(198,221,221,.15); border-radius: 14rpx; background: #10191e; transition: transform .18s ease; }
 .record-card.has-drop { border-color: rgba(238,185,104,.35); }
-.record-delete { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 144rpx; min-height: 100%; padding: 0; border: 0; border-radius: 0; background: rgba(166,67,72,.9); color: #fff3ed; font-size: 25rpx; }
+.record-delete { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 76px; min-height: 100%; padding: 0; border: 0; border-radius: 0 14rpx 14rpx 0; background: rgba(166,67,72,.92); color: #fff3ed; font-size: 25rpx; }
 .record-rank { display: flex; flex: 0 0 46rpx; width: 46rpx; height: 46rpx; margin: 4rpx 14rpx 0 0; align-items: center; justify-content: center; border: 1rpx solid rgba(115,217,208,.2); border-radius: 50%; color: #9dbbad; font-family: monospace; font-size: 21rpx; }
 .record-main { flex: 1; min-width: 0; }
-.record-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8rpx; }
+.record-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8rpx; }
+.record-time-wrap { display: inline-flex; align-items: baseline; }
+.record-top-right { display: inline-flex; align-items: center; gap: 10rpx; }
+.app-page .record-edit-btn { min-height: 44rpx; padding: 0 14rpx; border: 1rpx solid rgba(115,217,208,.24); border-radius: 999rpx; background: rgba(115,217,208,.08); color: #a7dfd6; font-size: 20rpx; }
 .record-time { color: #cfeaa6; font-family: monospace; font-size: 37rpx; }
 .record-date { color: #8ca2a2; font-size: 21rpx; }
 .record-note { margin-top: 10rpx; color: #c5d5ca; font-size: 25rpx; overflow-wrap: anywhere; }
 .record-meta { margin-top: 10rpx; color: #8ca5a2; font-size: 21rpx; line-height: 1.5; overflow-wrap: anywhere; }
+.record-lap-stat { color: #a8cbc1; }
 .record-laps { display: flex; gap: 7rpx; margin-top: 12rpx; }
 .lap-result { display: flex; flex: 1 1 0; min-width: 0; padding: 7rpx 3rpx; flex-direction: column; align-items: center; justify-content: center; border: 1rpx solid rgba(115,217,208,.14); border-radius: 8rpx; background: rgba(115,217,208,.035); font-family: monospace; font-variant-numeric: tabular-nums; }
 .lap-result-index { color: #91a4a4; font-size: 18rpx; font-weight: 700; white-space: nowrap; }
 .lap-result-time { margin-top: 4rpx; font-size: 23rpx; font-weight: 600; }
-.lap-below-average .lap-result-time { color: #ee8885; }
-.lap-above-average .lap-result-time { color: #c2f279; }
+.lap-below-average .lap-result-time { color: #c2f279; }
+.lap-above-average .lap-result-time { color: #ee8885; }
 .lap-equal-average .lap-result-time { color: #73d9d0; }
+.race-edit-sheet { z-index: 40; }
 .drop-icon { margin-left: 10rpx; color: #e5bd7d; font-size: 21rpx; }
 .my-car-tag { margin-left: 8rpx; color: #c2f279; font-size: 21rpx; }
 .empty-records { padding: 38rpx 24rpx; border: 1rpx dashed rgba(198,221,221,.18); border-radius: 14rpx; color: #93a8a7; font-size: 25rpx; line-height: 1.6; text-align: center; }
@@ -82,9 +88,15 @@
 .stopwatch-dock .race-footnote { margin-top: 10rpx; }
 .stopwatch-dock.is-finished { position: static; padding: 18rpx 0 0; border: 0; background: transparent; box-shadow: none; }
 
-.device-panel { margin-bottom: 20rpx; padding: 20rpx 24rpx; }
-.device-heading { font-size: 25rpx; color: #dcf3b1; }
-.device-status { margin-top: 10rpx; font-size: 23rpx; color: #a4b8b0; }
-.device-actions { display: flex; gap: 16rpx; margin-top: 14rpx; }
-.device-actions .ui-button { margin: 0; }
-.device-hint { margin-top: 14rpx; color: #8ead9e; font-size: 21rpx; }
+.sticks3-bar { margin-bottom: 16rpx; }
+.sticks3-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.sticks3-bar-title { color: #dce8e0; font-size: 30rpx; font-weight: 600; }
+.sticks3-pill-group { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10rpx; }
+.app-page .sticks3-pill, .app-page .sticks3-sub-pill { display: inline-flex; align-items: center; gap: 10rpx; min-height: 56rpx; padding: 0 20rpx; border-radius: 999rpx; font-size: 22rpx; }
+.app-page .sticks3-pill.is-online { border-color: rgba(194,242,121,.38); background: rgba(194,242,121,.1); color: #d8f2aa; }
+.app-page .sticks3-sub-pill { padding: 0 16rpx; color: #9ab0ae; }
+.sticks3-led { width: 12rpx; height: 12rpx; border-radius: 50%; background: #5a6c72; flex-shrink: 0; }
+.sticks3-led.is-busy { background: #73d9d0; box-shadow: 0 0 10rpx rgba(115,217,208,.65); }
+.sticks3-led.is-warn { background: #eeb968; box-shadow: 0 0 8rpx rgba(238,185,104,.55); }
+.sticks3-led.is-ready { background: #c2f279; box-shadow: 0 0 10rpx rgba(194,242,121,.55); }
+.sticks3-note { margin-top: 10rpx; color: #8da4a5; font-size: 21rpx; text-align: right; }

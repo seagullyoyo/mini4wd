@@ -107,12 +107,16 @@
     $('front-main-diameter').value=cfg.frontMainDiameter;
     $('rear-main-diameter').value=cfg.rearMainDiameter;
     dom.auxSymmetric.checked=Boolean(cfg.auxSymmetric);
+    const PRESET_VALUES=['19','17','13','12','11','9'];
     for(const a of cfg.auxRollers||M.DEFAULTS.auxRollers){
       const row=document.querySelector(`[data-aux="${a.id}"]`);
       row.querySelector('[data-field="enabled"]').checked=a.enabled;
       row.querySelector('[data-field="x"]').value=a.x;
       row.querySelector('[data-field="y"]').value=a.y;
-      row.querySelector('[data-field="preset"]').value=a.preset||String(a.diameter);
+      const dStr=String(a.diameter);
+      const pVal=(a.preset==='custom'||!PRESET_VALUES.includes(dStr))?'custom':dStr;
+      row.querySelector('[data-field="preset"]').value=pVal;
+      row.querySelector('.custom').hidden=pVal!=='custom';
       row.querySelector('[data-field="diameter"]').value=a.diameter;
     }
   }
@@ -180,8 +184,10 @@
     }));
     const key=JSON.stringify([stripped,W,H]);
     if(key===cameraKey)return camera;
-    const maxW=Math.max(...stateList.map(s=>s.cfg.laneWidth),115);
-    const maxL=Math.max(...stateList.map(s=>s.cfg.rollerBase),130);
+    const auxMaxSpanX=Math.max(0,...stateList.flatMap(s=>(s.cfg.auxRollers||[]).filter(a=>a.enabled).map(a=>(Math.abs(a.x)+a.diameter/2)*2)));
+    const auxMaxSpanY=Math.max(0,...stateList.flatMap(s=>(s.cfg.auxRollers||[]).filter(a=>a.enabled).map(a=>(Math.abs(a.y)+a.diameter/2)*2)));
+    const maxW=Math.max(...stateList.map(s=>s.cfg.laneWidth),auxMaxSpanX,115);
+    const maxL=Math.max(...stateList.map(s=>s.cfg.rollerBase),auxMaxSpanY,130);
     const halfX=maxW*0.92;
     const halfY=maxL*0.86;
     const xmin=-halfX,xmax=halfX,ymin=-halfY,ymax=halfY;
@@ -546,11 +552,13 @@
     const sActive=states[activeSlot];
     if(!sActive)return;
     $('position-value').textContent=`s = ${f(sActive.pose.station,1)} mm`;
-    $('chassis-summary').textContent=`${compareMode?`正在编辑车况 ${activeSlot} · `:''}道宽 ${f(sActive.cfg.laneWidth,1)} mm · 中心线半径 ${Number.isFinite(sActive.track.R)?f(sActive.track.R,1)+' mm':'∞'}`;
-    dom.warning.hidden=!(sActive.maxWidth>105.05||sActive.jammed);
+    $('chassis-summary').textContent=`${compareMode?`正在编辑车况 ${activeSlot} · `:''}道宽 ${f(sActive.cfg.laneWidth,1)} mm · 中心线半径 ${Number.isFinite(sActive.track.R)?f(sActive.track.R,1)+' mm':'∞'} · 含辅轮总长 ${f(sActive.maxLength,1)} / 165 mm`;
+    dom.warning.hidden=!(sActive.maxWidth>105.05||sActive.maxLength>165.05||sActive.jammed);
     dom.warning.textContent=sActive.jammed
       ?'当前导轮布局在该曲率下同时触及内外壁，实车极易在弯道内卡滞或减速。'
-      :`当前最大导轮总宽 ${f(sActive.maxWidth,1)} mm，已超过常见的 105 mm 赛规上限。`;
+      :sActive.maxLength>165.05
+        ?`当前含辅助导轮整车总长 ${f(sActive.maxLength,1)} mm，已超过 165 mm 赛规车长上限。`
+        :`当前最大导轮总宽 ${f(sActive.maxWidth,1)} mm，已超过常见的 105 mm 赛规上限。`;
 
     if(compareMode&&states.A&&states.B){
       if(compareView==='split'){

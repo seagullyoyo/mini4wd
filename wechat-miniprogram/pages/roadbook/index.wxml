@@ -1,32 +1,160 @@
 <view class="app-page roadbook-page">
+  <view class="api-bar">
+    <view class="api-bar-status">
+      <view class="api-dot {{apiReady ? 'is-ready' : ''}}"></view>
+      <text class="api-bar-text {{apiReady ? 'ready' : ''}}">{{apiStatus}}</text>
+    </view>
+    <button class="ui-button quiet-button api-cfg-btn" bindtap="openApiConfig" size="mini" hover-class="button-hover">配置 AI</button>
+  </view>
+
   <view wx:if="{{!project}}" class="upload-card">
     <view class="upload-glyph">↥</view>
-    <view class="upload-title">选择一张赛道图</view>
-    <view class="upload-copy">聚焦跑道本身与难点标注，忽略排版、水印和装饰内容。</view>
-    <button class="ui-button primary-button upload-button" bindtap="chooseImage" size="mini" hover-class="button-hover">从相册选择</button>
-    <view class="privacy-note">分析时图片会发送到已配置的 AI 服务；本地草稿按当前用户保存在设备内。</view>
+    <view class="upload-title">上传五轨赛道平面图 · AI 初装 3D</view>
+    <view class="upload-copy">选图后自动按直道、马鞍、坡弯、角弯、AB/BA、波浪等标准积木拼出 3D 跑道（支持 1/2、1/4 节识别），再逐节微调。</view>
+    <button class="ui-button primary-button upload-button" bindtap="chooseImage" size="mini" hover-class="button-hover">从相册选择赛道图</button>
+    <button class="ui-button quiet-button manual-start-btn" bindtap="startBlankAssembly" size="mini" hover-class="button-hover">不传图 · 直接手动拼装五轨积木</button>
+  </view>
+
+  <view wx:if="{{!project}}" class="preset-panel">
+    <view class="preset-panel-head">
+      <text class="preset-panel-title">内置五轨积木示例（点开即试玩微调）</text>
+      <text class="preset-panel-sub">涵盖马鞍、30°/45°/60°坡弯、角弯、馒头、龙脊、AB/BA、立体/平面波浪</text>
+    </view>
+    <view class="preset-list">
+      <button wx:for="{{presets3d}}" wx:key="id" class="ui-button preset-card" data-id="{{item.id}}" bindtap="loadPreset3D" hover-class="button-hover">
+        <view class="preset-card-title">{{item.name}}</view>
+        <view class="preset-card-sub">{{item.subtitle}}</view>
+      </button>
+    </view>
   </view>
 
   <view wx:if="{{project}}" class="roadbook-project">
     <view class="project-top">
       <view class="project-name">{{project.name}}</view>
       <view class="project-actions">
-        <button class="ui-button quiet-button small-button" bindtap="chooseImage" size="mini" hover-class="button-hover">换图</button>
-        <button class="ui-button primary-button small-button" bindtap="analyze" disabled="{{busy || !apiReady}}" size="mini" hover-class="button-hover">{{busy ? '识别中…' : (project.analysis ? '重新分析' : '识别赛道')}}</button>
+        <button class="ui-button quiet-button small-button" bindtap="chooseImage" size="mini" hover-class="button-hover">{{project.imagePath ? '换图' : '上传赛道图'}}</button>
+        <button wx:if="{{project.imagePath}}" class="ui-button primary-button small-button" bindtap="analyze" disabled="{{busy || !apiReady}}" size="mini" hover-class="button-hover">{{busy ? 'AI 拼装中…' : (project.analysis ? '重新 AI 初装' : 'AI 识别拼装 3D')}}</button>
       </view>
     </view>
-    <view class="api-note {{apiReady ? 'ready' : ''}}">{{apiStatus}}</view>
-    <view class="image-stage">
-      <image class="track-image" src="{{project.imagePath}}" mode="widthFix" show-menu-by-longpress="{{false}}" bindload="onTrackImageLoad" />
-      <canvas type="2d" id="roadbook-route-canvas" class="roadbook-route-canvas" />
-      <view wx:if="{{startMarkerStyle}}" class="endpoint-marker start-marker" style="{{startMarkerStyle}}">S</view>
-      <view wx:if="{{finishMarkerStyle}}" class="endpoint-marker finish-marker" style="{{finishMarkerStyle}}">F</view>
-      <view wx:for="{{overlaySegments}}" wx:key="id" class="track-marker {{item.isLow ? 'uncertain' : ''}}" style="left: {{item.left}}; top: {{item.top}};" data-id="{{item.id}}" bindtap="focusSegment">{{item.order}}</view>
+
+    <view class="view-switch" role="tablist">
+      <button class="ui-button view-tab {{viewMode === '2d' ? 'is-active' : ''}}" data-mode="2d" bindtap="switchViewMode" size="mini" hover-class="button-hover">2D 平面原图</button>
+      <button class="ui-button view-tab {{viewMode === '3d' ? 'is-active' : ''}}" data-mode="3d" bindtap="switchViewMode" size="mini" hover-class="button-hover">3D 积木赛道 ({{pieceChips.length}}节)</button>
     </view>
-    <view class="image-caption">S 起点　·　F 终点　·　琥珀虚线表示低置信度</view>
-    <view class="project-note">
-      <text class="field-label">赛道补充说明（选填）</text>
-      <textarea class="field-textarea" value="{{note}}" maxlength="1200" placeholder="填写方向、难点等补充信息，例如：图上箭头为实际行驶方向" placeholder-class="field-placeholder" bindinput="onNoteInput" />
+
+    <view wx:if="{{viewMode === '2d'}}" class="stage-2d-wrap">
+      <view wx:if="{{project.imagePath}}" class="image-stage">
+        <image class="track-image" src="{{project.imagePath}}" mode="widthFix" show-menu-by-longpress="{{false}}" bindload="onTrackImageLoad" />
+        <canvas type="2d" id="roadbook-route-canvas" class="roadbook-route-canvas" />
+        <view wx:if="{{startMarkerStyle}}" class="endpoint-marker start-marker" style="{{startMarkerStyle}}">S</view>
+        <view wx:if="{{finishMarkerStyle}}" class="endpoint-marker finish-marker" style="{{finishMarkerStyle}}">F</view>
+        <view wx:for="{{overlaySegments}}" wx:key="id" class="track-marker {{item.isLow ? 'uncertain' : ''}}" style="left: {{item.left}}; top: {{item.top}};" data-id="{{item.id}}" catchtap="focusSegment">{{item.order}}</view>
+      </view>
+      <view wx:else class="empty-2d-card">
+        <text class="empty-2d-title">当前未绑定 2D 平面图</text>
+        <text class="empty-2d-copy">点击上方「上传赛道图」即可随时对照原图微调 3D 跑道积木。</text>
+      </view>
+      <view wx:if="{{project.imagePath}}" class="image-caption">S 起点　·　F 终点　·　点击顶部「3D 积木赛道」查看与微调立体跑道</view>
+    </view>
+
+    <view wx:if="{{viewMode === '3d'}}" class="stage-3d-section">
+      <view class="stage-3d-wrap">
+        <canvas type="2d" id="roadbook-3d-canvas" class="roadbook-3d-canvas" catchtouchstart="on3DTouchStart" catchtouchmove="on3DTouchMove" catchtouchend="on3DTouchEnd" catchtouchcancel="on3DTouchEnd" />
+        <view wx:if="{{track3dReady}}" class="stage-3d-badge">{{track3dSourceText}}</view>
+        <view wx:if="{{!track3dReady}}" class="stage-3d-empty">
+          <text class="stage-3d-empty-title">{{busy ? 'AI 正在识别平面图并初装 3D 积木…' : '尚未生成 3D 跑道积木'}}</text>
+          <text class="stage-3d-empty-copy">{{apiReady ? '点击上方「AI 识别拼装 3D」自动生成初装跑道，或点击下方手动开始拼装。' : '请先点顶部「配置 AI」启用自动初装，或直接手动拼装积木。'}}</text>
+          <view class="stage-3d-empty-actions">
+            <button wx:if="{{project.imagePath && apiReady && !busy}}" class="ui-button primary-button small-button" bindtap="analyze" size="mini" hover-class="button-hover">AI 识别初装</button>
+            <button wx:if="{{!busy}}" class="ui-button quiet-button small-button" bindtap="startBlankAssembly" size="mini" hover-class="button-hover">初始化基础跑道微调</button>
+          </view>
+        </view>
+      </view>
+      <view class="image-caption">单指拖动 360° 旋转视角　·　双指捏合缩放平移　·　点选下方积木在 3D 中高亮</view>
+
+      <view wx:if="{{track3dReady}}" class="controls-3d">
+        <button class="ui-button ctrl-3d-btn {{cameraPreset === 'iso' ? 'is-active' : ''}}" data-preset="iso" bindtap="setCameraPreset" size="mini" hover-class="button-hover">立体</button>
+        <button class="ui-button ctrl-3d-btn {{cameraPreset === 'low' ? 'is-active' : ''}}" data-preset="low" bindtap="setCameraPreset" size="mini" hover-class="button-hover">低角</button>
+        <button class="ui-button ctrl-3d-btn {{cameraPreset === 'top' ? 'is-active' : ''}}" data-preset="top" bindtap="setCameraPreset" size="mini" hover-class="button-hover">俯视</button>
+        <button class="ui-button ctrl-3d-btn {{autoRotate3D ? 'is-active' : ''}}" bindtap="toggleAutoRotate" size="mini" hover-class="button-hover">自动转</button>
+        <button class="ui-button ctrl-3d-btn {{show3DLabels ? 'is-active' : ''}}" bindtap="toggle3DLabels" size="mini" hover-class="button-hover">标注</button>
+        <button class="ui-button ctrl-3d-btn {{show3DPiers ? 'is-active' : ''}}" bindtap="toggle3DPiers" size="mini" hover-class="button-hover">桥墩</button>
+      </view>
+
+      <view wx:if="{{track3dReady}}" class="piece-strip-panel">
+        <view class="piece-strip-head">
+          <text class="piece-strip-title">跑道积木拼装序列（共 {{pieceChips.length}} 节）</text>
+          <view class="closure-area">
+            <text wx:if="{{closureInfo.isClosed}}" class="pill healthy">闭环已对齐 ✓</text>
+            <button wx:else class="ui-button auto-close-btn" bindtap="completeLoop" size="mini" hover-class="button-hover">差 {{closureInfo.gapUnits}}节 · 一键补齐闭环</button>
+          </view>
+        </view>
+        <scroll-view class="piece-scroll" scroll-x="true" scroll-into-view="piece-chip-{{selectedPieceIndex}}">
+          <view class="piece-chip-row">
+            <button wx:for="{{pieceChips}}" wx:key="index" id="piece-chip-{{item.index}}" class="ui-button piece-seq-chip {{selectedPieceIndex === item.index ? 'is-selected' : ''}}" data-index="{{item.index}}" bindtap="selectPieceAt" hover-class="button-hover">
+              <text class="piece-seq-num">{{item.numText}}</text>
+              <text class="piece-seq-name">{{item.title}}</text>
+              <text wx:if="{{item.subTag}}" class="piece-seq-sub">{{item.subTag}}</text>
+            </button>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:if="{{track3dReady && activePiece}}" class="inspector-card">
+        <view class="inspector-head">
+          <view>
+            <text class="inspector-eyebrow">正在微调第 {{selectedPieceIndex + 1}} / {{pieceChips.length}} 节</text>
+            <view class="inspector-title">{{activePieceMeta.label}}{{activePiece.fraction !== '1' ? ' · ' + activePiece.fraction + '节' : ''}}{{activePieceMeta.isCurve ? (activePiece.dir === 'left' ? ' · 左弯' : ' · 右弯') : ''}}</view>
+          </view>
+          <view class="node-nav">
+            <button class="ui-button quiet-button mini-nav-btn" data-delta="-1" bindtap="stepSelectedPiece" size="mini" hover-class="button-hover">上一节</button>
+            <button class="ui-button quiet-button mini-nav-btn" data-delta="1" bindtap="stepSelectedPiece" size="mini" hover-class="button-hover">下一节</button>
+          </view>
+        </view>
+
+        <view class="schematic-wrap">
+          <canvas type="2d" id="roadbook-piece-canvas" class="piece-schematic-canvas" />
+        </view>
+        <view class="schematic-spec">{{activePieceMeta.specSummary}}</view>
+
+        <view class="editor-block">
+          <text class="field-label">积木完整度（识别支持 1 / 1/2 / 1/4 残节）</text>
+          <view class="fraction-row">
+            <button wx:for="{{fractionOptions}}" wx:key="value" class="ui-button frac-btn {{activePiece.fraction === item.value ? 'is-active' : ''}}" data-fraction="{{item.value}}" bindtap="selectPieceFraction" size="mini" hover-class="button-hover">{{item.label}}</button>
+          </view>
+        </view>
+
+        <view wx:if="{{activePieceMeta.isCurve}}" class="editor-block">
+          <text class="field-label">弯道 / 坡弯 / 角弯方向（1整组=180°，1/2=90°，1/4=45°）</text>
+          <view class="fraction-row">
+            <button class="ui-button frac-btn {{activePiece.dir === 'left' ? 'is-active' : ''}}" data-dir="left" bindtap="selectPieceDir" size="mini" hover-class="button-hover">↶ 左弯</button>
+            <button class="ui-button frac-btn {{activePiece.dir === 'right' ? 'is-active' : ''}}" data-dir="right" bindtap="selectPieceDir" size="mini" hover-class="button-hover">↷ 右弯</button>
+          </view>
+        </view>
+
+        <view class="editor-block">
+          <text class="field-label">切换当前节跑道难点 / 积木类型</text>
+          <view class="cat-tabs">
+            <button wx:for="{{pieceCategories}}" wx:key="key" class="ui-button cat-tab {{activePieceCategory === item.key ? 'is-active' : ''}}" data-cat="{{item.key}}" bindtap="selectPieceCategory" size="mini" hover-class="button-hover">{{item.label}}</button>
+          </view>
+          <view class="catalog-grid">
+            <button wx:for="{{filteredCatalog}}" wx:key="type" class="ui-button catalog-chip {{activePiece.pieceType === item.type ? 'is-active' : ''}}" data-type="{{item.type}}" bindtap="selectPieceType" size="mini" hover-class="button-hover">{{item.label}}</button>
+          </view>
+        </view>
+
+        <view class="piece-ops-row">
+          <button class="ui-button primary-button op-btn" bindtap="insertPieceAfter" size="mini" hover-class="button-hover">＋后插一节</button>
+          <button class="ui-button quiet-button op-btn" bindtap="duplicatePiece" size="mini" hover-class="button-hover">复制</button>
+          <button class="ui-button quiet-button op-btn" bindtap="movePiecePrev" disabled="{{selectedPieceIndex === 0}}" size="mini" hover-class="button-hover">前移</button>
+          <button class="ui-button quiet-button op-btn" bindtap="movePieceNext" disabled="{{selectedPieceIndex >= pieceChips.length - 1}}" size="mini" hover-class="button-hover">后移</button>
+          <button class="ui-button quiet-button danger-button op-btn" bindtap="deletePiece" disabled="{{pieceChips.length <= 2}}" size="mini" hover-class="button-hover">删除</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{project.imagePath}}" class="project-note">
+      <text class="field-label">赛道补充说明（选填，会一并传给 AI 辅助识别）</text>
+      <textarea class="field-textarea" value="{{note}}" maxlength="1200" placeholder="例如：上方回环为60°坡弯，下方直道中段依次为大BA与11°上下马鞍" placeholder-class="field-placeholder" bindinput="onNoteInput" />
     </view>
 
     <view wx:if="{{project.analysis}}" class="analysis-report">
@@ -92,19 +220,42 @@
       <view class="route-disclaimer">路线为基于图片的行驶示意，请结合现场赛道与实车状态确认。</view>
     </view>
 
-    <view wx:elif="{{busy}}" class="analysis-placeholder"><view class="spinner"></view><text>正在识别跑道结构与难点…</text><text class="placeholder-detail">图片会发送到已配置的分析服务</text></view>
-    <view wx:elif="{{!apiReady}}" class="analysis-placeholder"><text>AI 接口尚未配置</text><text class="placeholder-detail">管理员需在 utils/config.js 设置 HTTPS API 域名，并在微信公众平台添加 request 合法域名。</text></view>
-    <view wx:else class="analysis-placeholder"><text>图片已载入，等待分析</text><text class="placeholder-detail">检查图片完整、清晰后点击“识别赛道”。</text></view>
-    <view class="save-row"><button class="ui-button quiet-button" bindtap="saveProject" size="mini" hover-class="button-hover">{{project.analysis ? '保存路书' : '保存草稿'}}</button><button wx:if="{{project.analysis}}" class="ui-button quiet-button" bindtap="exportReport" size="mini" hover-class="button-hover">复制分析 JSON</button></view>
+    <view wx:elif="{{busy}}" class="analysis-placeholder"><view class="spinner"></view><text>正在识别平面图并拼装五轨 3D 积木…</text><text class="placeholder-detail">识别完成后可对每一节跑道的类型、1/2或1/4节及弯向微调</text></view>
+    <view class="save-row"><button class="ui-button quiet-button" bindtap="saveProject" size="mini" hover-class="button-hover">{{project.analysis || track3dReady ? '保存路书与3D跑道' : '保存草稿'}}</button><button wx:if="{{project.analysis || track3dReady}}" class="ui-button quiet-button" bindtap="exportReport" size="mini" hover-class="button-hover">复制配置 JSON</button></view>
   </view>
 
   <view class="library-heading"><view class="report-title">已保存路书</view></view>
   <view wx:if="{{savedProjects.length}}" class="library-list">
     <view wx:for="{{savedProjects}}" wx:key="id" class="library-card" data-id="{{item.id}}" bindtap="openSaved">
-      <image src="{{item.imagePath}}" mode="aspectFill" />
-      <view class="library-copy"><text class="library-name">{{item.name}}</text><text>{{item.analysis ? item.analysis.segments.length + ' 个识别分段' : '尚未分析'}} · {{item.dateText}}</text></view>
+      <image wx:if="{{item.imagePath}}" src="{{item.imagePath}}" mode="aspectFill" />
+      <view wx:else class="library-thumb-3d">3D</view>
+      <view class="library-copy"><text class="library-name">{{item.name}}</text><text>{{item.pieceSummaryText}} · {{item.dateText}}</text></view>
       <button class="ui-button delete-saved" data-id="{{item.id}}" catchtap="deleteSaved" size="mini" hover-class="button-hover">×</button>
     </view>
   </view>
-  <view wx:else class="library-empty">保存的路书会显示在这里，仅当前用户可见。</view>
+  <view wx:else class="library-empty">保存的路书与 3D 拼装方案会显示在这里，仅当前用户可见。</view>
+
+  <view wx:if="{{apiModalOpen}}" class="modal-mask" bindtap="closeApiConfig">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-heading">
+        <text>配置 AI 赛道识别服务</text>
+        <button class="ui-button modal-close" bindtap="closeApiConfig">×</button>
+      </view>
+      <view class="api-mode-tabs">
+        <button class="ui-button frac-btn {{apiConfigForm.mode === 'auto' ? 'is-active' : ''}}" data-mode="auto" bindtap="selectApiMode" size="mini">自动(优先本地)</button>
+        <button class="ui-button frac-btn {{apiConfigForm.mode === 'local' ? 'is-active' : ''}}" data-mode="local" bindtap="selectApiMode" size="mini">本地 127.0.0.1</button>
+        <button class="ui-button frac-btn {{apiConfigForm.mode === 'custom' ? 'is-active' : ''}}" data-mode="custom" bindtap="selectApiMode" size="mini">线上 Worker</button>
+      </view>
+      <view wx:if="{{apiConfigForm.mode === 'custom'}}" class="api-custom-field">
+        <text class="field-label">Cloudflare Worker HTTPS 域名</text>
+        <input class="field-input" value="{{apiConfigForm.customUrl}}" placeholder="https://你的服务名.workers.dev" placeholder-class="field-placeholder" bindinput="onCustomApiInput" />
+      </view>
+      <view class="api-guide-box">
+        <view class="api-guide-title">快速启用说明</view>
+        <view class="api-guide-line">1. 微信开发者工具本地即用：在项目根目录 .env 填入 GEMINI_API_KEY，终端运行 npm run api 即可自动连接 http://127.0.0.1:4173。</view>
+        <view class="api-guide-line">2. 手机真机使用：运行 npm run deploy 部署 Cloudflare Worker 并配置密钥，将生成的 https://...workers.dev 填入上方「线上 Worker」。</view>
+      </view>
+      <button class="ui-button primary-button full-button api-save-btn" bindtap="saveAndTestApiConfig" size="mini" hover-class="button-hover">保存并检测连接</button>
+    </view>
+  </view>
 </view>

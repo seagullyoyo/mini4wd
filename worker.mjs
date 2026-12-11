@@ -63,7 +63,7 @@ function promptFor(body) {
     "",
     "固定规则：有彩色起点线时，蓝色通常为1道、白色为5道，其余按可见位置顺序；带黑白条纹的彩色线是终点，无黑白条纹的是起点。方向默认起点到终点，图中明确箭头优先。识别不清时把置信度调低并说明原因。",
     "",
-    "自动分析只需：左弯、右弯、U形弯、起跳、最长直线段、最危险1至3段、可能插弯区域、低置信度区域。segments必须按从起点至终点的行驶顺序编号；坐标是整张原图归一化坐标(0至1)。label保留图上难点名称，rawName逐字保留可辨认的原文。laneOrder严格按1至5道依次输出5个字符串(如'1道 蓝色')，不可辨认的写'2道待确认'。轨道范围无法确认时laneStart/laneEnd为null，不得臆测。relativeLength是0至1的相对长度，最长直线为1；没有可靠比例时不能换算成米。只给可见证据支持的结果。路线必须引用有效segment id，轨道为1至5。防守路线优先少换道和容错；进攻路线优先短线/速度但说明风险。路线pathPoints应为按行驶顺序沿实际赛道中心/轨迹分布的归一化坐标，不要穿越赛道外空白区域。不要生成虚构距离、赛道规则或无法从图中判断的物理结论。严格只输出指定JSON。",
+    "自动分析只需：左弯、右弯、U形弯、起跳、最长直线段、最危险1至3段、可能插弯区域、低置信度区域。segments必须按从起点至终点的行驶顺序编号；坐标是整张原图归一化坐标(0至1)。label保留图上难点名称，rawName逐字保留可辨认的原文。laneOrder严格按1至5道依次输出5个字符串(如'1道 蓝色')，不可辨认的写'2道待确认'。轨道范围无法确认时laneStart/laneEnd为null，不得臆测。relativeLength是0至1的相对长度，最长直线为1；没有可靠比例时不能换算成米。只给可见证据支持的结果。路线必须引用有效segment id，轨道为1至5。防守路线优先少换道和容错；进攻路线优先短线/速度但说明风险。路线pathPoints应为按行驶顺序沿实际赛道中心/轨迹分布的归一化坐标，不要穿越赛道外空白区域。同时在track3d中按行驶顺序从起点至终点一节一节输出五轨跑道积木序列pieces（支持start、finish、straight、curve、digital_curve角弯、bank_30/bank_45/bank_60坡弯、mantou馒头、dragon_back龙脊、saddle_up_9/saddle_down_9/saddle_up_11/saddle_down_11/saddle_xl马鞍、ab/ba/big_ab/big_ba、wave_3d立体波浪、wave_2d平面波浪、lane_changer换道桥；fraction支持'1'、'3/4'、'1/2'、'1/4'，其中弯道/坡弯/角弯'1'=180°整组回环、'1/2'=90°直角弯、'1/4'=45°斜弯，dir填'left'/'right'/'none'）。不要生成虚构距离、赛道规则或无法从图中判断的物理结论。严格只输出指定JSON。",
     "",
     "用户补充：" + String(body.note || "无").slice(0, 1200),
     "",
@@ -144,7 +144,7 @@ async function analyze(request, env) {
           generationConfig: {
             responseFormat: { text: { mimeType: "application/json", schema } },
             temperature: 0.2,
-            maxOutputTokens: 7000,
+            maxOutputTokens: 8192,
           },
         }),
       },
@@ -180,7 +180,17 @@ export default {
     if (url.pathname === "/api/roadbook/analyze") {
       if (request.method !== "POST") return failure("Method not allowed.", 405);
       const origin = request.headers.get("Origin");
-      if (origin && new URL(origin).host !== url.host) return failure("Cross-origin requests are not allowed.", 403);
+      if (origin) {
+        let originHost = "";
+        try {
+          originHost = new URL(origin).host;
+        } catch {
+          return failure("Cross-origin requests are not allowed.", 403);
+        }
+        if (originHost !== url.host && originHost !== "servicewechat.com") {
+          return failure("Cross-origin requests are not allowed.", 403);
+        }
+      }
       if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
         return failure("Content-Type must be application/json.", 415);
       }

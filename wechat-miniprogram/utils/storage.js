@@ -65,6 +65,32 @@ function addUser(name) {
   return { ...user };
 }
 
+function renameUser(id, name) {
+  const data = registry();
+  const cleanName = String(name || "").trim().slice(0, 24);
+  if (!cleanName) throw new Error("请填写用户昵称");
+  const target = data.users.find((user) => user.id === id);
+  if (!target) throw new Error("找不到这个本地用户");
+  target.name = cleanName;
+  write(USERS_KEY, data);
+  return { ...target };
+}
+
+function deleteUser(id) {
+  const data = registry();
+  if (data.users.length <= 1) throw new Error("至少需保留一位本地用户");
+  if (!data.users.some((user) => user.id === id)) throw new Error("找不到这个本地用户");
+  data.users = data.users.filter((user) => user.id !== id);
+  if (data.activeId === id) data.activeId = data.users[0].id;
+  write(USERS_KEY, data);
+  for (const tool of ["motor-manager", "roadbooks", "race-tools", "brake-simulator", "corner-simulator", "battery-sorter"]) {
+    try {
+      if (typeof wx.removeStorageSync === "function") wx.removeStorageSync(toolKey(id, tool));
+    } catch (error) { /* best effort cleanup */ }
+  }
+  return getCurrentUser();
+}
+
 function numberOrNull(value) {
   if (value === "" || value == null) return null;
   const number = Number(value);
@@ -109,8 +135,12 @@ function getMotorState(userId = getCurrentUser().id, strict = false) {
   }
   const motors = saved.motors.map((motor) => {
     const uses = Math.max(0, Number(motor.uses) || 0);
+    const fallbackActivation = !String(motor.activationDate || "").trim() && String(motor.breakInDate || "").trim()
+      ? String(motor.breakInDate).trim()
+      : undefined;
     return {
       ...motor,
+      ...(fallbackActivation ? { activationDate: fallbackActivation } : {}),
       id: Math.max(1, Number(motor.id) || 1),
       category: String(motor.category || ""),
       motorYear: String(motor.motorYear || ""),
@@ -178,6 +208,25 @@ function saveRoadbooks(items) {
   write(toolKey(getCurrentUser().id, "roadbooks"), items);
 }
 
+const API_CONFIG_KEY = "mini4wd-kit.wx.api-config.v1";
+
+function getRoadbookApiConfig() {
+  const saved = read(API_CONFIG_KEY, null);
+  return {
+    mode: saved && (saved.mode === "custom" || saved.mode === "local" || saved.mode === "auto") ? saved.mode : "auto",
+    customUrl: saved && typeof saved.customUrl === "string" ? saved.customUrl.trim() : "",
+  };
+}
+
+function saveRoadbookApiConfig(cfg) {
+  const next = {
+    mode: cfg && (cfg.mode === "custom" || cfg.mode === "local" || cfg.mode === "auto") ? cfg.mode : "auto",
+    customUrl: cfg && typeof cfg.customUrl === "string" ? cfg.customUrl.trim().replace(/\/+$/, "") : "",
+  };
+  write(API_CONFIG_KEY, next);
+  return next;
+}
+
 function getRaceState() {
   const saved = read(toolKey(getCurrentUser().id, "race-tools"), null);
   const timer = saved && saved.timer || {};
@@ -210,6 +259,39 @@ function resetRaceTimer() {
   return state.timer;
 }
 
+function getBrakeSimState(userId = getCurrentUser().id) {
+  return read(toolKey(userId, "brake-simulator"), null);
+}
+
+function saveBrakeSimState(state, userId = getCurrentUser().id) {
+  write(toolKey(userId, "brake-simulator"), state);
+}
+
+function getCornerSimState(userId = getCurrentUser().id) {
+  return read(toolKey(userId, "corner-simulator"), null);
+}
+
+function saveCornerSimState(state, userId = getCurrentUser().id) {
+  write(toolKey(userId, "corner-simulator"), state);
+}
+
+function getBatteryState(userId = getCurrentUser().id) {
+  const saved = read(toolKey(userId, "battery-sorter"), null);
+  if (saved && typeof saved === "object") {
+    return {
+      gridKey: saved.gridKey || "4x6",
+      cells: Array.isArray(saved.cells) ? saved.cells : [],
+      historyBatches: Array.isArray(saved.historyBatches) ? saved.historyBatches : [],
+      customCeilingV: saved.customCeilingV || "",
+    };
+  }
+  return { gridKey: "4x6", cells: [], historyBatches: [], customCeilingV: "" };
+}
+
+function saveBatteryState(state, userId = getCurrentUser().id) {
+  write(toolKey(userId, "battery-sorter"), state);
+}
+
 function cleanStatus(motor, interval) {
   const usesSinceClean = Math.max(0, motor.uses - motor.lastCleanedAtUses);
   if (motor.needsCleaning || usesSinceClean >= interval) return { key: "due", label: "待清洗", usesSinceClean };
@@ -219,17 +301,27 @@ function cleanStatus(motor, interval) {
 module.exports = {
   addUser,
   cleanStatus,
+  deleteUser,
+  getBatteryState,
+  getBrakeSimState,
+  getCornerSimState,
   getCurrentUser,
   getMotorState,
+  getRoadbookApiConfig,
   getRoadbooks,
   getRaceState,
   getUsers,
   loadedCurrentFromNotes,
   migrateMotorLoadedCurrents,
   read,
+  renameUser,
   resetRaceTimer,
   restoreMotorProfiles,
+  saveBatteryState,
+  saveBrakeSimState,
+  saveCornerSimState,
   saveMotorState,
+  saveRoadbookApiConfig,
   saveRoadbooks,
   saveRaceState,
   switchUser,

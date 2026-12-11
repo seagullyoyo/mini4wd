@@ -14,6 +14,7 @@
 | [`wechat-miniprogram/`](wechat-miniprogram/) | 原生微信小程序并行版（详见 [小程序 README](wechat-miniprogram/README.md)） |
 | [`firmware/sticks3-five-lap/`](firmware/sticks3-five-lap/) | M5Stack StickS3 五圈 BLE 秒表固件与烧录脚本（详见 [StickS3 README](firmware/sticks3-five-lap/README.md)） |
 | [`firmware/motor-dyno/`](firmware/motor-dyno/) | ESP32-S3 马达蓝牙测速台接线方案与固件（详见 [测速台 README](firmware/motor-dyno/README.md)） |
+| [`firmware/battery-tester/`](firmware/battery-tester/) | ESP32-S3 便携干电池防飞车分选仪固件与拓竹外壳（详见 [分选仪 README](firmware/battery-tester/README.md)） |
 | `knowledge/roadbook/`、`scripts/` | 赛道路书 AI 系统规则与打包脚本 |
 | `server.js`、`worker.mjs`、`wrangler.jsonc` | 本地 Node AI 代理与 Cloudflare Worker 一体化部署配置 |
 | `tests/` | 自动化测试套件（`npm test`） |

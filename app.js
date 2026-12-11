@@ -86,6 +86,7 @@
       nextFallbackId = Math.max(nextFallbackId, id + 1);
       const uses = toNonNegativeInt(source.uses, 0);
       return {
+        ...source,
         id,
         nickname: safeString(source.nickname),
         unloadedRpm: optionalNumber(source.unloadedRpm),
@@ -111,6 +112,7 @@
       const timestamp = new Date(source.at);
       if (!Number.isFinite(timestamp.getTime())) return null;
       return {
+        ...source,
         id: toPositiveInt(source.id, index + 1),
         at: timestamp.toISOString(),
         unloadedRpm: optionalNumber(source.unloadedRpm),
@@ -121,7 +123,7 @@
         excluded: source.excluded === true,
         outlierReason: safeString(source.outlierReason),
       };
-    }).filter(Boolean).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    }).filter(Boolean).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id);
   }
 
   function safeString(value) {
@@ -217,14 +219,18 @@
     const ratio = torqueRatio(motor);
     const clean = cleanInfo(motor);
     const cleanTitle = `上次清洗后使用 ${clean.usesSinceClean} 次`;
+    const noMeasurement = motor.unloadedRpm == null && motor.loadedRpm == null && motor.current == null;
+    const unloadedCell = noMeasurement
+      ? `<button class="motor-id-link" type="button" data-action="history" data-id="${motor.id}" title="录入空载/负载转速与电流">+ 录入测速</button>`
+      : `<span class="latest-measurement">${displayCalibrationValue(motor.unloadedRpm)}</span>`;
     return `
       <tr class="${clean.status === "due" ? "row-due" : ""}" data-motor-row="${motor.id}">
-        <td class="id-cell"><button class="motor-id-link" type="button" data-action="history" data-id="${motor.id}" title="查看标定历史">#${formatId(motor.id)}</button></td>
+        <td class="id-cell"><button class="motor-id-link" type="button" data-action="history" data-id="${motor.id}" title="查看或录入标定历史">#${formatId(motor.id)}</button></td>
         <td>${fieldInput(motor, "nickname", "昵称", { placeholder: "添加昵称" })}</td>
-        <td><span class="latest-measurement">${displayCalibrationValue(motor.unloadedRpm)}</span></td>
+        <td>${unloadedCell}</td>
         <td><span class="latest-measurement">${displayCalibrationValue(motor.loadedRpm)}</span></td>
         <td><span class="latest-measurement">${motor.current == null ? "—" : `${displayCalibrationValue(motor.current, 2)} A`}</span></td>
-        <td><span class="torque-value ${ratio == null ? "is-empty" : ""}" title="扭力比 = 1 − (空载转速 − 负载转速) ÷ 空载转速">${ratio == null ? "—" : `${ratio.toFixed(1)}%`}</span></td>
+        <td><span class="torque-value ${ratio == null ? "is-empty" : ""}" title="带载保速比 = 负载转速 ÷ 空载转速 × 100%（越高越抗掉速）">${ratio == null ? "—" : `${ratio.toFixed(1)}%`}</span></td>
         <td><div class="uses-control" aria-label="${formatId(motor.id)} 使用次数"><button class="use-step use-subtract" type="button" data-action="unuse" data-id="${motor.id}" aria-label="${formatId(motor.id)} 使用次数减一" title="使用次数 -1" ${motor.uses === 0 ? "disabled" : ""}>−</button><input type="number" min="0" step="1" inputmode="numeric" data-field="uses" data-id="${motor.id}" aria-label="${formatId(motor.id)} 使用次数" value="${motor.uses}" /><button class="use-step use-add" type="button" data-action="use" data-id="${motor.id}" aria-label="${formatId(motor.id)} 使用次数加一" title="使用次数 +1">+</button></div></td>
         <td><div class="clean-state" title="${cleanTitle}"><span class="clean-badge ${clean.status}">${clean.label}</span><button class="clean-action" type="button" data-action="clean" data-id="${motor.id}" aria-label="${formatId(motor.id)} 标记已清洗" title="标记已清洗">✓</button></div></td>
         <td><div class="date-stack">
@@ -511,7 +517,7 @@
     const legend = document.getElementById("calibrationLegend");
     legend.hidden = includedCount === 0;
     document.getElementById("calibrationLegendCurrent").hidden = !motor.calibrations.some((item) => !item.excluded && item.current != null);
-    const history = [...motor.calibrations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const history = [...motor.calibrations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id - a.id);
     document.getElementById("calibrationHistory").innerHTML = history.length
       ? history.map(calibrationRecord).join("")
       : `<div class="calibration-history-empty">当前档案没有历史记录。${motor.unloadedRpm == null ? "" : `最近一次未记录历史的数值：空载 ${displayCalibrationValue(motor.unloadedRpm)} RPM、负载 ${displayCalibrationValue(motor.loadedRpm)} RPM、电流 ${motor.current == null ? "—" : `${displayCalibrationValue(motor.current, 2)} A`}。`}</div>`;
@@ -530,7 +536,7 @@
   }
 
   function refreshLatestCalibration(motor) {
-    const latest = [...motor.calibrations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).find((item) => !item.excluded);
+    const latest = [...motor.calibrations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id - a.id).find((item) => !item.excluded);
     if (!latest) {
       motor.unloadedRpm = null;
       motor.loadedRpm = null;
@@ -660,9 +666,14 @@
         showToast("用户已切换，请为当前用户重新选择导入文件。");
         return;
       }
-      if (!parsed || !Array.isArray(parsed.motors)) throw new Error("找不到马达列表");
-      const appendMode = parsed.importMode === "append";
-      const importedMotors = normalizeMotors(parsed.motors);
+      let sourcePayload = parsed;
+      if (parsed && parsed.format === "mini4wd-kit/motor-backup" && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+        const activeIdx = Math.max(0, Math.min(parsed.profiles.length - 1, Number(parsed.activeIndex) || 0));
+        sourcePayload = (parsed.profiles[activeIdx] && parsed.profiles[activeIdx].state) || (parsed.profiles[0] && parsed.profiles[0].state);
+      }
+      if (!sourcePayload || !Array.isArray(sourcePayload.motors)) throw new Error("找不到马达列表");
+      const appendMode = sourcePayload.importMode === "append";
+      const importedMotors = normalizeMotors(sourcePayload.motors);
       const message = appendMode
         ? `将追加 ${importedMotors.length} 颗马达，并自动接续编号；现有档案和清洗周期会保留。确定继续吗？`
         : `导入备份会替换用户“${users.current().name}”的马达档案。确定继续吗？`;
@@ -672,8 +683,8 @@
       } else {
         state.motors = importedMotors;
         const maxId = state.motors.reduce((max, motor) => Math.max(max, motor.id), 0);
-        state.nextId = Math.max(toPositiveInt(parsed.nextId, maxId + 1), maxId + 1);
-        state.cleanInterval = toPositiveInt(parsed.cleanInterval, DEFAULT_CLEAN_INTERVAL);
+        state.nextId = Math.max(toPositiveInt(sourcePayload.nextId, maxId + 1), maxId + 1);
+        state.cleanInterval = toPositiveInt(sourcePayload.cleanInterval, DEFAULT_CLEAN_INTERVAL);
       }
       saveState();
       activeFilter = "all";

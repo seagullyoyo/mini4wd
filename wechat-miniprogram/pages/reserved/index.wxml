@@ -1,5 +1,54 @@
 <view class="app-page reserved-page">
-  <view class="reserved-intro">正在规划中的工具会集中放在这里，点击模块名称查看说明。</view>
+  <view class="reserved-intro">进阶工具与正在规划中的能力集中放在这里，点击模块名称查看说明或直接进入。</view>
+
+  <view class="drawer-module {{openModule === 'brake' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="brake" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">刹车与蛙腿模拟</text><text class="drawer-summary">同车双坡难点冲突对比 · 自动生成海绵与蛙腿最优设定</text></view><text class="drawer-chevron">{{openModule === 'brake' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'brake'}}" class="drawer-content">
+      <view class="drawer-section"><text class="drawer-label">分阶段手机交互</text><text>按「① 车况与难点 → ② 设定建议与装配特写 → ③ 上下双轨沿坡对比」三步展开，录入胎径与前后托板尺寸即可全局寻优 Top 3 方案。</text></view>
+      <view class="drawer-section"><text class="drawer-label">双坡冲突与放大观察</text><text>内置超级BA、45°坡弯与自由曲率坡面，支持一键跳至擦刹帧及手指按住 2.8× 偏移放大镜查看海绵与跑道间隙。</text></view>
+      <button class="ui-button primary-button drawer-action" bindtap="openBrakeSimulator" size="mini" hover-class="button-hover">打开刹车模拟</button>
+    </view>
+  </view>
+
+  <view class="drawer-module {{openModule === 'corner' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="corner" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">弯道与辅助导轮模拟</text><text class="drawer-summary">五轨道次触壁选定 · 自动推荐辅助导轮装车坐标</text></view><text class="drawer-chevron">{{openModule === 'corner' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'corner'}}" class="drawer-content">
+      <view class="drawer-section"><text class="drawer-label">道次定标与自动配轮</text><text>给出 4 颗主导轮位置，点选 1～5 道哪些希望辅助轮触壁、哪些不触壁，即刻计算是否安装及前后左右精确坐标。</text></view>
+      <view class="drawer-section"><text class="drawer-label">双道俯视过弯与放大镜</text><text>并排或叠图对比不同道次入弯至弯中稳态的外壁接触与内壁余量，支持按住 2.8× 偏移放大镜查看细节。</text></view>
+      <button class="ui-button primary-button drawer-action" bindtap="openCornerSimulator" size="mini" hover-class="button-hover">打开弯道模拟</button>
+    </view>
+  </view>
+
+  <view class="drawer-module {{openModule === 'battery' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="battery" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">干电池测量仪</text><text class="drawer-summary">2.5A 短脉冲无损带载 · 免记号笔原盒坐标挑出红标锁车猛电对</text></view><text class="drawer-chevron">{{openModule === 'battery' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'battery'}}" class="drawer-content">
+      <view class="drawer-section"><text class="drawer-label">反向压力测试锁车法</text><text>通过 BLE 连接 ESP32-S3 四线开尔文干电池测量仪（或手动录入），1 分钟扫完一板 24 粒山姆干电池，按原盒行列坐标直接标出最强红标锁车对，确保决赛公发电绝不超速飞车。</text></view>
+      <view class="drawer-section"><text class="drawer-label">跨批次软电预警与马达耦合</text><text>对比山姆历史巅峰火力基线自动识别偏软批次并给出手捂升温模拟目标，同时支持联动车库已测马达推算上车真实带载转速。</text></view>
+      <button class="ui-button primary-button drawer-action" bindtap="openBatterySorter" size="mini" hover-class="button-hover">打开干电池测量仪</button>
+    </view>
+  </view>
+
+  <view class="drawer-module {{openModule === 'diagnostics' ? 'is-open' : ''}}">
+    <button class="ui-button drawer-trigger" data-module="diagnostics" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><view class="drawer-title-row"><text class="drawer-title">传动诊断</text><text class="drawer-badge">预留</text></view><text class="drawer-summary">听车台空转声音，辅助排查扫齿、缺油与蹭齿轮仓异响</text></view><text class="drawer-chevron">{{openModule === 'diagnostics' ? '−' : '+'}}</text></button>
+    <view wx:if="{{openModule === 'diagnostics'}}" class="drawer-content">
+      <view class="diag-recorder-box">
+        <view class="diag-record-status"><view class="diag-record-dot"></view><text>录音与频谱分析能力规划中</text></view>
+        <view class="diag-waveform"><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view><view></view></view>
+        <button size="mini" class="ui-button diag-record-btn" disabled="{{true}}">长按收声录音 · 即将开放</button>
+      </view>
+      <view class="drawer-section">
+        <text class="drawer-label">计划识别的传动异响</text>
+        <view class="diag-type-list">
+          <view class="diag-type-item"><text class="diag-type-idx">01</text><text>马达铜套或轮轴轴承缺油干磨</text></view>
+          <view class="diag-type-item"><text class="diag-type-idx">02</text><text>马达轴或车轴同心度跳动异响</text></view>
+          <view class="diag-type-item"><text class="diag-type-idx">03</text><text>蛋糕齿与马达齿（紫齿/铜齿）咬合过紧</text></view>
+          <view class="diag-type-item"><text class="diag-type-idx">04</text><text>蛋糕齿蹭底盘齿轮仓壁</text></view>
+          <view class="diag-type-item"><text class="diag-type-idx">05</text><text>超速齿 / 传动齿啮合打齿异响</text></view>
+        </view>
+      </view>
+      <view class="drawer-section"><text class="drawer-label">计划输出</text><text>传动顺滑度评分、疑似异响频段与按部位整理的装车排查建议（环境噪音过大时提示重录）。</text></view>
+    </view>
+  </view>
 
   <view class="drawer-module {{openModule === 'roadbook' ? 'is-open' : ''}}">
     <button class="ui-button drawer-trigger" data-module="roadbook" bindtap="toggleModule" size="mini" hover-class="button-hover"><view><text class="drawer-title">赛道路书</text><text class="drawer-summary">根据跑道图生成3D图形，并解析配速区间和最优走线方案</text></view><text class="drawer-chevron">{{openModule === 'roadbook' ? '−' : '+'}}</text></button>

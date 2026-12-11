@@ -1,4 +1,7 @@
 const storage = require("./storage");
+const { MEASURED_FIELDS } = require("./motor-fields");
+
+const NON_NEGATIVE_FIELDS = MEASURED_FIELDS.concat(["uses", "lastCleanedAtUses"]);
 
 const FORMAT = "mini4wd-kit/motor-backup";
 const LEGACY_FORMAT = "mini4wd-kit/motor-manager";
@@ -39,9 +42,10 @@ function validateState(state) {
   for (const motor of state.motors) {
     if (!object(motor) || !Number.isSafeInteger(motor.id) || motor.id < 1 || ids.has(motor.id)) throw new Error("马达编号无效或重复，无法完整恢复");
     ids.add(motor.id);
-    for (const field of ["unloadedRpm", "loadedRpm", "current", "loadedCurrent", "uses", "lastCleanedAtUses"]) {
+    for (const field of NON_NEGATIVE_FIELDS) {
       if (motor[field] != null && motor[field] !== "" && (!Number.isFinite(Number(motor[field])) || Number(motor[field]) < 0)) throw new Error("马达数据包含无效数值：" + field);
     }
+    if (motor.tempMarked != null && typeof motor.tempMarked !== "boolean") throw new Error("马达临时标记格式不正确");
     if (motor.calibrations != null && (!Array.isArray(motor.calibrations) || motor.calibrations.some((item) => !object(item)))) throw new Error("测速历史格式不正确");
     if (motor.customAttributes != null && (!Array.isArray(motor.customAttributes) || motor.customAttributes.some((item) => typeof item !== "string"))) throw new Error("马达自定义属性格式不正确");
   }

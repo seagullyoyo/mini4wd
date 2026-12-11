@@ -1,0 +1,165 @@
+<view class="app-page battery-page">
+  <view class="eyebrow">BATT STUDIO V3 · CEILING LOCK</view>
+  <view class="page-title">干电池测量仪</view>
+  <view class="page-subtitle">测干电池体质，方便按电池上限调车，确保决赛派电时表现稳定</view>
+
+  <view class="panel ble-panel">
+    <view class="panel-title">
+      <text>蓝牙四线测量仪</text>
+      <text class="pill {{bleConnected ? 'healthy' : ''}}">{{bleConnected ? bleDeviceName : '脱机 / 待连接'}}</text>
+    </view>
+    <view class="ble-status-line">{{bleLiveStatus}}</view>
+    <view wx:if="{{bleFaultText}}" class="fault-banner">{{bleFaultText}}</view>
+    <view class="btn-row">
+      <button class="ui-button primary-button flex-btn" bindtap="connectOrDisconnectBle" disabled="{{bleBusy}}" hover-class="button-hover">{{bleConnected ? '断开测量仪' : '连接 BLE 测量仪'}}</button>
+      <button class="ui-button quiet-button flex-btn" bindtap="toggleManualModal" hover-class="button-hover">+ 手动录单节</button>
+      <button class="ui-button quiet-button flex-btn" bindtap="loadDemoPack" hover-class="button-hover">24粒演示板</button>
+    </view>
+  </view>
+
+  <view class="panel">
+    <view class="panel-title">
+      <text>原盒免写号坐标盘 ({{summary.totalScanned}} 粒已测)</text>
+      <text class="muted">按原盒顺序测完即自动对号</text>
+    </view>
+
+    <view class="preset-row">
+      <block wx:for="{{gridPresets}}" wx:key="key">
+        <button class="ui-button preset-chip {{gridKey === item.key ? 'is-active' : ''}}" data-key="{{item.key}}" bindtap="selectGridPreset" hover-class="button-hover">{{item.label}}</button>
+      </block>
+    </view>
+
+    <view class="box-grid">
+      <block wx:for="{{summary.gridMatrix}}" wx:for-item="row" wx:for-index="rIdx" wx:key="rIdx">
+        <view class="box-row">
+          <block wx:for="{{row}}" wx:key="slotIndex">
+            <view class="cell-tile role-{{item.role}}">
+              <view class="tile-top">
+                <text class="tile-coord mono">{{item.coordLabel}}</text>
+                <text wx:if="{{item.badge}}" class="tile-badge">{{item.badge}}</text>
+              </view>
+              <text class="tile-volt mono">{{item.vText}}</text>
+              <text class="tile-ir mono">{{item.irText}}</text>
+            </view>
+          </block>
+        </view>
+      </block>
+    </view>
+
+    <view class="btn-row action-bar">
+      <button class="ui-button small-button quiet-button flex-btn" bindtap="undoLastCell" disabled="{{!cells.length}}" hover-class="button-hover">撤销上一节</button>
+      <button class="ui-button small-button quiet-button flex-btn" bindtap="archiveCurrentBatch" disabled="{{cells.length < 2}}" hover-class="button-hover">存入巅峰基线</button>
+      <button class="ui-button small-button danger-button quiet-button flex-btn" bindtap="startNewBatch" disabled="{{!cells.length}}" hover-class="button-hover">清空测新一板</button>
+    </view>
+  </view>
+
+  <view class="panel verdict-panel tone-{{summary.batchTone}}">
+    <view class="panel-title">
+      <text>跨批次火力标尺与软电预警</text>
+      <text class="pill {{summary.softBatchWarn ? 'warn' : 'healthy'}}">基线 {{summary.baselineText}}V</text>
+    </view>
+    <view class="verdict-copy">{{summary.batchVerdict}}</view>
+    <view class="kpi-strip">
+      <view class="kpi-box"><text class="kpi-label">本板最高 @2.5A</text><text class="kpi-val mono">{{summary.maxVText}}V</text></view>
+      <view class="kpi-box"><text class="kpi-label">本板中位 @2.5A</text><text class="kpi-val mono">{{summary.medianVText}}V</text></view>
+      <view class="kpi-box"><text class="kpi-label">全盒首尾压差</text><text class="kpi-val mono">{{summary.spreadBoxMv}}mV</text></view>
+    </view>
+    <view class="baseline-edit-row">
+      <text class="baseline-edit-label">自定义山姆巅峰单节 @2.5A 基准 (V)：</text>
+      <input class="field-input compact-input mono" type="digit" placeholder="默认 1.382" placeholder-class="field-placeholder" value="{{customCeilingV}}" bindinput="onCustomCeilingInput" />
+    </view>
+  </view>
+
+  <view wx:if="{{summary.ceilingPair}}" class="panel">
+    <view class="panel-title">
+      <text>锁车压力测试 & 跑圈配对建议</text>
+      <text class="muted">双电串联 @2.5A 实算</text>
+    </view>
+
+    <view class="pair-card ceiling-primary">
+      <view class="pair-head">
+        <text class="pair-role">{{summary.ceilingPair.roleTitle}}</text>
+        <text class="pill danger">锁车必验</text>
+      </view>
+      <view class="pair-slots mono">{{summary.ceilingPair.titleText}}</view>
+      <view class="pair-metrics mono">串联带载 {{summary.ceilingPair.pairLoadText}}V · 总内阻 {{summary.ceilingPair.pairRHoldMohm}}mΩ · 两节差 {{summary.ceilingPair.spreadMv}}mV</view>
+      <view class="pair-tip">{{summary.ceilingPair.tacticTip}}</view>
+    </view>
+
+    <view wx:if="{{summary.backupCeilingPair}}" class="pair-card ceiling-secondary">
+      <view class="pair-head">
+        <text class="pair-role">{{summary.backupCeilingPair.roleTitle}}</text>
+        <text class="pill warn">二号猛对</text>
+      </view>
+      <view class="pair-slots mono">{{summary.backupCeilingPair.titleText}}</view>
+      <view class="pair-metrics mono">串联带载 {{summary.backupCeilingPair.pairLoadText}}V · 总内阻 {{summary.backupCeilingPair.pairRHoldMohm}}mΩ · 两节差 {{summary.backupCeilingPair.spreadMv}}mV</view>
+      <view class="pair-tip">{{summary.backupCeilingPair.tacticTip}}</view>
+    </view>
+
+    <block wx:for="{{summary.practicePairs}}" wx:key="titleText">
+      <view class="pair-card">
+        <view class="pair-head">
+          <text class="pair-role">{{item.roleTitle}}</text>
+          <text class="pill">均衡跑圈</text>
+        </view>
+        <view class="pair-slots mono">{{item.titleText}}</view>
+        <view class="pair-metrics mono">串联带载 {{item.pairLoadText}}V · 总内阻 {{item.pairRHoldMohm}}mΩ · 两节差 {{item.spreadMohm}}mΩ</view>
+      </view>
+    </block>
+  </view>
+
+  <view wx:if="{{summary.ceilingPair}}" class="panel">
+    <view class="panel-title">
+      <text>联动车库马达 · 上车真实转速推算</text>
+      <text class="muted">计入镀金片+海绵垫 12mΩ</text>
+    </view>
+    <picker mode="selector" range="{{motorLabels}}" value="{{selectedMotorIdx}}" bindchange="onPickMotor">
+      <view class="field-select picker-box">{{motorLabels[selectedMotorIdx]}}</view>
+    </picker>
+    <view wx:if="{{coupling}}" class="coupling-card">
+      <view class="coupling-row"><text>爬坡/过弯重载 (2.2A) 铜耳实得电压</text><text class="mono highlight">{{coupling.vMotorClimb}} V</text></view>
+      <view class="coupling-row"><text>预计重载转速 ({{coupling.motorName}})</text><text class="mono highlight">{{coupling.rpmClimb}} RPM</text></view>
+      <view class="coupling-row"><text>平直道巡航 (0.9A) 预计转速</text><text class="mono">{{coupling.rpmCruise}} RPM</text></view>
+      <view class="coupling-row"><text>对比 3.00V 稳压台架重载转速差</text><text class="mono">{{coupling.deltaVsBench3VRpm}} RPM</text></view>
+    </view>
+  </view>
+
+  <view wx:if="{{rankedView.length}}" class="panel">
+    <view class="panel-title">
+      <text>单节火力总榜 (@2.50A 降序)</text>
+      <text class="muted">共 {{rankedView.length}} 粒</text>
+    </view>
+    <block wx:for="{{rankedView}}" wx:key="index">
+      <view class="rank-row {{item.isUsedOrDud ? 'is-dud' : ''}}">
+        <text class="rank-no mono">TOP {{item.rank}}</text>
+        <text class="rank-slot mono">{{item.numTag}} ({{item.grid.label}})</text>
+        <text class="rank-v mono">{{item.vLoadText}}V</text>
+        <text class="rank-ir mono">{{item.rHoldText}}mΩ</text>
+      </view>
+    </block>
+  </view>
+
+  <view wx:if="{{showManualModal}}" class="modal-mask" bindtap="toggleManualModal">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-heading">
+        <text>手动录入单节实测数据</text>
+        <button class="ui-button modal-close" bindtap="toggleManualModal">×</button>
+      </view>
+      <view class="field-grid">
+        <view class="form-field">
+          <text class="field-label">空载电压 Voc (V)</text>
+          <input class="field-input mono" type="digit" data-field="voc" value="{{manualForm.voc}}" bindinput="onManualInput" />
+        </view>
+        <view class="form-field">
+          <text class="field-label">2.5A 带载电压 (V)</text>
+          <input class="field-input mono" type="digit" data-field="vLoad2500" value="{{manualForm.vLoad2500}}" bindinput="onManualInput" />
+        </view>
+        <view class="form-field">
+          <text class="field-label">动态内阻 R_hold (mΩ)</text>
+          <input class="field-input mono" type="digit" data-field="rHoldMohm" value="{{manualForm.rHoldMohm}}" bindinput="onManualInput" />
+        </view>
+      </view>
+      <button class="ui-button primary-button full-button" bindtap="submitManualCell" hover-class="button-hover">加入当前电池盒</button>
+    </view>
+  </view>
+</view>

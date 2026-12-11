@@ -1,20 +1,44 @@
 <view class="app-page race-page {{status !== 'finished' ? 'has-stopwatch-dock' : ''}}">
-  <view class="panel device-panel">
-    <view class="device-heading">StickS3 硬件秒表</view>
-    <view class="device-status">{{deviceMessage || '未连接 StickS3'}}</view>
-    <view class="device-actions">
-      <button wx:if="{{!deviceConnected}}" class="ui-button quiet-button" bindtap="chooseDevice" loading="{{deviceBusy}}" disabled="{{deviceBusy}}" size="mini">{{deviceBusy ? '连接中' : '连接 StickS3'}}</button>
-      <button wx:if="{{deviceMode}}" class="ui-button quiet-button" bindtap="usePhoneTimer" size="mini">切换手机秒表</button>
-      <button wx:if="{{deviceConnected}}" class="ui-button quiet-button" bindtap="importDeviceHistory" loading="{{historyBusy}}" disabled="{{historyBusy || deviceCommandBusy}}" size="mini">导入设备记录</button>
+  <view class="sticks3-bar">
+    <view class="sticks3-bar-top">
+      <text class="sticks3-bar-title">比赛成绩</text>
+      <view class="sticks3-pill-group">
+        <button wx:if="{{!deviceConnected}}" class="ui-button quiet-button sticks3-pill" bindtap="chooseDevice" disabled="{{deviceBusy}}" size="mini" hover-class="button-hover">
+          <text class="sticks3-led {{deviceBusy ? 'is-busy' : (deviceMode ? 'is-warn' : '')}}"></text>
+          <text>{{deviceBusy ? '连接中…' : (deviceMode ? '重连 StickS3' : '连接 StickS3')}}</text>
+        </button>
+        <block wx:else>
+          <button class="ui-button quiet-button sticks3-pill is-online" bindtap="importDeviceHistory" disabled="{{historyBusy || deviceCommandBusy}}" size="mini" hover-class="button-hover">
+            <text class="sticks3-led is-ready"></text>
+            <text class="mono">{{deviceMessage || 'StickS3'}} · {{historyBusy ? '同步中…' : '导记录'}}</text>
+          </button>
+        </block>
+        <button wx:if="{{deviceMode}}" class="ui-button quiet-button sticks3-sub-pill" bindtap="usePhoneTimer" size="mini" hover-class="button-hover">切回手机</button>
+      </view>
     </view>
-    <view wx:if="{{historyMessage}}" class="device-status">{{historyMessage}}</view>
-    <view wx:if="{{deviceMode}}" class="device-hint">以设备计时为准 · A 开始 / 记圈 · 长按 A 结束 · B 清零</view>
+    <view wx:if="{{historyMessage || (deviceMessage && !deviceConnected)}}" class="sticks3-note">{{historyMessage || deviceMessage}}</view>
   </view>
   <view wx:if="{{status === 'finished'}}" id="finish-note" class="panel finish-panel"><view class="panel-title">记录这辆车</view><view class="finish-result"><text>完赛时间</text><text>{{timeText}}</text></view><text class="field-label">车辆备注 · 必填</text><input class="field-input finish-input" value="{{note}}" maxlength="60" placeholder="例如：1 号车 / 红色车" placeholder-class="field-placeholder" bindinput="onNoteInput" /><view class="finish-options"><checkbox-group bindchange="onMyCarChange"><label class="mine-check"><checkbox value="mine" checked="{{isMyCar}}" color="#c2f279" />我的车</label></checkbox-group><picker range="{{roundOptions}}" value="{{roundIndex}}" bindchange="onRoundChange"><view class="round-select">轮次：{{roundOptions[roundIndex]}}　⌄</view></picker><picker range="{{laneOptions}}" value="{{laneIndex}}" bindchange="onLaneChange"><view class="round-select">发车道次：{{laneOptions[laneIndex]}}　⌄</view></picker></view><view class="finish-actions"><button class="ui-button quiet-button" bindtap="discardFinish" size="mini" hover-class="button-hover">放弃本次</button><button class="ui-button primary-button" bindtap="saveFinish" size="mini" hover-class="button-hover">保存成绩</button></view></view>
-  <view class="summary-grid"><view class="summary-card fastest"><text>当前最快</text><text class="summary-time">{{fastestTime}}</text><text class="summary-note">{{fastestNote}}</text></view><view class="summary-card"><text>平均完赛</text><text class="summary-time">{{averageTime}}</text><text class="summary-note">按已保存成绩</text></view></view>
-  <view class="records-heading"><view><view class="records-title">完赛记录</view></view><view class="records-actions"><button class="ui-button clear-records" wx:if="{{records.length}}" bindtap="clearRecords" size="mini" hover-class="button-hover">清空全部</button><button class="ui-button mine-filter {{onlyMine ? 'active' : ''}}" bindtap="toggleMineFilter" size="mini" hover-class="button-hover">{{onlyMine ? '只看我的车 ✓' : '只看我的车'}}</button></view></view>
-  <view wx:if="{{visibleRecords.length}}" class="record-list"><view wx:for="{{visibleRecords}}" wx:key="id" class="record-swipe" data-id="{{item.id}}" bindtouchstart="onRecordTouchStart" bindtouchmove="onRecordTouchMove" bindtouchend="onRecordTouchEnd" bindtouchcancel="onRecordTouchCancel"><button wx:if="{{recordSwipeId === item.id && recordSwipeOffset > 0}}" class="ui-button record-delete" data-id="{{item.id}}" catchtap="deleteRecord" catchtouchstart="ignoreRecordSwipe" catchtouchend="ignoreRecordSwipe" size="mini" hover-class="button-hover">删除</button><view class="record-card {{item.dropIcon ? 'has-drop' : ''}}" style="transform: translateX({{recordSwipeId === item.id ? recordSwipeOffset : 0}}rpx);"><view class="record-rank">{{item.rank}}</view><view class="record-main"><view class="record-top"><text class="record-time">{{item.timeText}}</text><text wx:if="{{item.dropIcon}}" class="drop-icon">↘ 掉速</text><text class="record-date">{{item.dateText}}</text></view><view class="record-note">{{item.note}} <text wx:if="{{item.isMyCar}}" class="my-car-tag">我的车</text></view><view class="record-meta">{{item.roundText}}<text wx:if="{{item.laneText !== '未选择'}}">　·　{{item.laneText}}</text></view><view class="record-laps"><view wx:for="{{item.lapItems}}" wx:for-item="lap" wx:key="lapNumber" class="lap-result {{lap.colorClass}}"><text class="lap-result-index">第 {{lap.lapNumber}} 圈</text><text class="lap-result-time">{{lap.timeText}}</text></view></view></view></view></view></view>
-  <view wx:else class="empty-records">暂无完赛记录</view>
+  <view class="summary-grid"><view class="summary-card fastest"><text>当前最快</text><text class="summary-time">{{fastestTime}}</text><text class="summary-note">{{fastestNote}}</text></view><view class="summary-card"><text>平均完赛</text><text class="summary-time">{{averageTime}}</text><text class="summary-note">{{averageNote}}</text></view></view>
+  <view class="records-heading"><view><view class="records-title">完赛记录</view><view wx:if="{{visibleRecords.length}}" class="records-sub">左滑删除 · 点「改备注」可补填车名与道次</view></view><view class="records-actions"><button class="ui-button clear-records" wx:if="{{records.length}}" bindtap="clearRecords" size="mini" hover-class="button-hover">清空全部</button><button class="ui-button mine-filter {{onlyMine ? 'active' : ''}}" bindtap="toggleMineFilter" size="mini" hover-class="button-hover">{{onlyMine ? '只看我的车 ✓' : '只看我的车'}}</button></view></view>
+  <view wx:if="{{visibleRecords.length}}" class="record-list"><view wx:for="{{visibleRecords}}" wx:key="id" class="record-swipe" data-id="{{item.id}}" bindtouchstart="onRecordTouchStart" bindtouchmove="onRecordTouchMove" bindtouchend="onRecordTouchEnd" bindtouchcancel="onRecordTouchCancel"><button wx:if="{{recordSwipeId === item.id && recordSwipeOffset < 0}}" class="ui-button record-delete" data-id="{{item.id}}" catchtap="deleteRecord" catchtouchstart="ignoreRecordSwipe" catchtouchend="ignoreRecordSwipe" size="mini" hover-class="button-hover">删除</button><view class="record-card {{item.dropIcon ? 'has-drop' : ''}}" style="transform: translateX({{recordSwipeId === item.id ? recordSwipeOffset : 0}}px);"><view class="record-rank">{{item.rank}}</view><view class="record-main"><view class="record-top"><view class="record-time-wrap"><text class="record-time">{{item.timeText}}</text><text wx:if="{{item.dropIcon}}" class="drop-icon">↘ 掉速</text></view><view class="record-top-right"><text class="record-date">{{item.dateText}}</text><button class="ui-button record-edit-btn" data-id="{{item.id}}" catchtap="openEditRecord" size="mini">改备注</button></view></view><view class="record-note">{{item.note}} <text wx:if="{{item.isMyCar}}" class="my-car-tag">我的车</text></view><view class="record-meta">{{item.roundText}}<text wx:if="{{item.laneText !== '未选择'}}">　·　{{item.laneText}}</text><text wx:if="{{item.bestLapText}}" class="record-lap-stat mono">　·　最快 {{item.bestLapText}} / 均圈 {{item.avgLapText}}</text></view><view class="record-laps"><view wx:for="{{item.lapItems}}" wx:for-item="lap" wx:key="lapNumber" class="lap-result {{lap.colorClass}}"><text class="lap-result-index">第 {{lap.lapNumber}} 圈</text><text class="lap-result-time">{{lap.timeText}}</text></view></view></view></view></view></view>
+  <view wx:else class="empty-records">{{onlyMine && records.length ? '还没有标记为「我的车」的完赛成绩' : '暂无完赛记录'}}</view>
+  <view wx:if="{{editingRecordId}}" class="modal-mask" bindtap="closeEditRecord">
+    <view class="modal-sheet race-edit-sheet" catchtap="noop">
+      <view class="modal-heading"><text>修改成绩备注与轮次</text><button class="ui-button modal-close" bindtap="closeEditRecord">✕</button></view>
+      <text class="field-label">车辆备注 · 必填</text>
+      <input class="field-input finish-input" value="{{editNote}}" maxlength="60" placeholder="例如：红车 MS 3.5:1 / 小红25年" placeholder-class="field-placeholder" bindinput="onEditNoteInput" />
+      <view class="finish-options">
+        <checkbox-group bindchange="onEditMyCarChange"><label class="mine-check"><checkbox value="mine" checked="{{editIsMyCar}}" color="#c2f279" />我的车</label></checkbox-group>
+        <picker range="{{roundOptions}}" value="{{editRoundIndex}}" bindchange="onEditRoundChange"><view class="round-select">轮次：{{roundOptions[editRoundIndex]}}　⌄</view></picker>
+        <picker range="{{laneOptions}}" value="{{editLaneIndex}}" bindchange="onEditLaneChange"><view class="round-select">发车道次：{{laneOptions[editLaneIndex]}}　⌄</view></picker>
+      </view>
+      <view class="finish-actions">
+        <button class="ui-button quiet-button" bindtap="closeEditRecord" size="mini">取消</button>
+        <button class="ui-button primary-button" bindtap="saveEditRecord" size="mini">保存修改</button>
+      </view>
+    </view>
+  </view>
   <view class="stopwatch-dock {{status === 'finished' ? 'is-finished' : ''}}">
     <view class="panel race-card">
       <view class="race-card-heading"><text>五圈秒表</text><text class="race-live {{status === 'running' ? 'is-running' : ''}}"><text class="live-dot"></text>{{status === 'running' ? '计时中' : status === 'finished' ? (lapCount === 5 ? '五圈完成' : '提前结束') : '就绪'}}</text></view>
